@@ -1,8 +1,8 @@
 # Especificação de Design: Pipeline Padronizado TF-IDF e Avaliação por Métricas de Classificação
 
 - **Data:** 2026-11-29
-- **Status:** Validado com o usuário (pronto para implementação)
-- **Escopo:** Padronização de protocolo de testes para modelos com TF-IDF, métricas de classificação multiclasse ordinal, harness unificado, execução via Google Colab e planejamento de issues.
+- **Status:** Validado e Aprovado (pronto para implementação)
+- **Escopo:** Padronização do pipeline de testes para modelos com TF-IDF, métricas de classificação multiclasse ordinal, cadernos dedicados do Google Colab para cada modelo e planejamento de issues.
 
 ---
 
@@ -22,13 +22,13 @@ A decisão de estruturar o pipeline sobre a representação TF-IDF — já gerad
 
 ---
 
-## 2. Modelos em Escopo
+## 2. Modelos em Escopo e Considerações Críticas
 
 Os quatro modelos comparados na RQ1 do artigo serão reavaliados sobre o pipeline TF-IDF unificado:
-1. **SVM (`LinearSVC` / `SVC` com kernel linear)**
-2. **Random Forest (`RandomForestClassifier`)**
-3. **Gradient Boosting (`GradientBoostingClassifier` ou `HistGradientBoostingClassifier`)**
-4. **XGBoost (`XGBClassifier`)**
+1. **XGBoost (`XGBClassifier`)**: Modelo campeão do artigo; foco principal da análise de replicação e comparação direta com a Tabela 3.
+2. **SVM (`LinearSVC`)**: Otimizado para texto esparso de alta dimensão. A validação cruzada estratificada em 5 folds roda em minutos, garantindo que o SVM não seja avaliado com parâmetros arbitrários/fixos, mantendo a integridade metodológica da comparação.
+3. **Random Forest (`RandomForestClassifier`)**: Configurado com restrições rigorosas (`max_features="sqrt"`, `max_depth`, `n_jobs=-1`) para prevenir esgotamento de memória (OOM) no ambiente Colab.
+4. **Gradient Boosting (`HistGradientBoostingClassifier` ou `GradientBoostingClassifier` com amostragem/recursos)**: Deve usar otimização baseada em histograma ou restrições severas de profundidade para evitar travamento da sessão no Colab.
 
 *Nota:* A **Regressão Logística** da Issue 7 (`results/metrics/baseline_logreg.json`) permanecerá isolada e servirá como baseline clássico de referência.
 
@@ -47,6 +47,7 @@ O protocolo a ser repetido estritamente para os 4 modelos é composto por:
 - **Busca de Hiperparâmetros:** `RandomizedSearchCV` com semente fixa (`seed=42`).
 - **Métrica Alvo de Otimização (Scoring):** `scoring="f1_macro"`.
   - *Justificativa:* Como a base possui 5 classes balanceadas, maximizar o `f1_macro` impede que o modelo favoreça notas mais fáceis e penaliza classificadores com baixa performance em notas intermediárias.
+  - *Observação Crítica:* Otimizar para `f1_macro` (em vez de RMSE) pode alterar a distribuição de erro contínuo ($MAE$ e $RMSE$). Essa divergência faz parte da análise comparativa esperada entre classificação e regressão.
 
 ### 3.3 Avaliação Final no Teste Oficial
 - O melhor estimador selecionado pelo CV é ajustado (`refit=True`) no conjunto de treino completo ($41.171$ amostras).
@@ -82,64 +83,31 @@ O protocolo a ser repetido estritamente para os 4 modelos é composto por:
 ```text
 src/
 ├── evaluation/
-│   └── metrics.py            <- Estendido para computar classification metrics completas e adjacent_accuracy
+│   └── metrics.py                 <- Estendido para computar classification metrics completas e adjacent_accuracy
 └── models/
-    └── tfidf_protocol.py     <- Harness unificado: TfidfModelSpec, 5-fold CV, refit, export de artefatos
+    └── tfidf_protocol.py          <- Pipeline unificado: carregamento, 5-fold CV, refit, export de artefatos
 scripts/
-└── train_tfidf_model.py      <- CLI Runner único: --model {svm,random_forest,gradient_boosting,xgboost}
+└── train_tfidf_model.py           <- CLI Runner: --model {xgboost,svm,random_forest,gradient_boosting}
 notebooks/
-└── tfidf_models_colab.ipynb  <- Notebook Google Colab padronizado para execução completa dos 4 modelos
+├── xgboost_tfidf_colab.ipynb      <- Caderno Google Colab dedicado para XGBoost
+├── svm_tfidf_colab.ipynb          <- Caderno Google Colab dedicado para SVM
+├── random_forest_tfidf_colab.ipynb <- Caderno Google Colab dedicado para Random Forest
+└── gradient_boosting_tfidf_colab.ipynb <- Caderno Google Colab dedicado para Gradient Boosting
 ```
 
-### 5.1 Especificação de `src/evaluation/metrics.py`
-Funções a serem implementadas/estendidas:
-- `compute_classification_metrics(y_true, y_pred) -> dict[str, Any]`:
-  Calcula `accuracy`, `f1_macro`, `f1_weighted`, `precision_macro`, `recall_macro`, `adjacent_accuracy`, `report_per_class` e `confusion_matrix`.
-- `compute_adjacent_accuracy(y_true, y_pred, tolerance=1) -> float`.
-- `compute_all_metrics(y_true, y_pred) -> dict[str, Any]`:
-  Unifica as métricas de classificação com as métricas de regressão ($MAE$, $RMSE$).
+### 5.1 Cadernos Dedicados no Google Colab
+Cada modelo possui seu próprio caderno `.ipynb`. Isso proporciona:
+- **Isolamento de memória:** Evita travamentos por esgotamento de RAM (OOM) no ambiente Colab.
+- **Execução paralela:** Membros diferentes da equipe podem rodar modelos distintos simultaneamente.
+- **Sem conflitos no Git:** Elimina conflitos de merge em arquivos JSON de notebooks.
 
-### 5.2 Especificação de `src/models/tfidf_protocol.py`
-- Classe `TfidfModelSpec`:
-  - `name: str`
-  - `build_estimator: Callable[[int], BaseEstimator]`
-  - `param_distributions: Mapping[str, Sequence[Any]]`
-  - `n_iter: int`
-- Dicionário de especificações registradas:
-  - `SVM_TFIDF_SPEC`
-  - `RANDOM_FOREST_TFIDF_SPEC`
-  - `GRADIENT_BOOSTING_TFIDF_SPEC`
-  - `XGBOOST_TFIDF_SPEC`
-- Função principal `run_tfidf_protocol(spec: TfidfModelSpec, ...)`:
-  - Carrega matrizes salvas em `data/processed/`.
-  - Executa `RandomizedSearchCV` com 5 folds (`scoring="f1_macro"`).
-  - Coleta métricas de cada fold em DataFrame (`results/metrics/<modelo>_tfidf_folds.csv`).
-  - Executa avaliação no teste oficial (`results/metrics/<modelo>_tfidf.json`).
-  - Plota e salva a matriz de confusão (`results/figures/confusion_matrix_<modelo>_tfidf.png`).
-  - Compara automaticamente com o baseline `baseline_logreg.json`.
-
-### 5.3 Especificação de `scripts/train_tfidf_model.py`
-Interface de linha de comando:
-```bash
-python scripts/train_tfidf_model.py --model {svm,random_forest,gradient_boosting,xgboost} \
-  --processed-dir data/processed \
-  --output-dir results \
-  --n-iter 15 \
-  --n-jobs -1 \
-  --seed 42
-```
-
-### 5.4 Especificação do Notebook Google Colab (`notebooks/tfidf_models_colab.ipynb`)
-Estruturado para permitir aos membros do grupo rodar os modelos em instâncias Colab (CPU/GPU) com alta memória:
-1. **Configuração de Ambiente:** Clone da branch, checkout, checagem de GPU/CPU, `pip install -r requirements.txt`.
-2. **Dados:** Validação da existência dos arquivos em `data/processed/` (ou geração a partir do script da Issue 6 se ausentes).
-3. **Execução de Modelos:**
-   - Célula SVM + TF-IDF
-   - Célula Random Forest + TF-IDF
-   - Célula Gradient Boosting + TF-IDF
-   - Célula XGBoost + TF-IDF
-4. **Quadro Consolidado de Resultados:** Gera tabela comparativa (Markdown/DataFrame) de todos os modelos vs. Baseline vs. Tabela 3 do Artigo.
-5. **Exportação de Artefatos:** Compactação automática dos arquivos gerados em `results/` para download e commit no Git.
+Estrutura interna padrão de cada caderno:
+1. Clone da branch e instalação de dependências (`pip install -r requirements.txt`).
+2. Verificação dos dados em `data/processed/`.
+3. Execução do treinamento via CLI ou chamada direta ao protocolo.
+4. Exibição e interpretação das métricas (Classificação + Regressão).
+5. Exibição da Matriz de Confusão e comparação com baseline/artigo.
+6. Download e compactação dos artefatos de `results/`.
 
 ---
 
@@ -153,21 +121,21 @@ Para cada modelo `<modelo>` avaliado:
 
 ---
 
-## 7. Mapeamento de Issues Remotas para o GitHub
+## 7. Mapeamento de Issues para o GitHub
 
-O trabalho será decomposto em **7 issues claras e sequenciais** no GitHub:
+As issues serão criadas no GitHub seguindo uma estrutura simples, direta e modular:
 
-1. **[TAREFA 16] - Implementar métricas completas de classificação e adjacent accuracy (`src/evaluation/metrics.py`)**
-   - Implementar cálculo de acurácia adjacente ($\pm 1$), precisão, revocação e F1 macro/ponderado, com testes unitários em `tests/test_metrics.py`.
-2. **[TAREFA 17] - Criar o harness de protocolo padronizado TF-IDF (`src/models/tfidf_protocol.py`)**
-   - Criar `TfidfModelSpec`, orquestrador de 5-fold CV com `scoring="f1_macro"`, refit e exportação padronizada de métricas e figuras.
-3. **[TAREFA 18] - Implementar o CLI runner e o notebook Google Colab (`train_tfidf_model.py` e `tfidf_models_colab.ipynb`)**
-   - Disponibilizar ponto de entrada CLI unificado e caderno Colab pronto para execução com monitoramento e download de artefatos.
-4. **[TAREFA 19] - Executar treinamento completo e avaliação do SVM com TF-IDF no Colab**
-   - Rodar protocolo completo para SVM, gerar artefatos em `results/` e validar resultados de classificação.
-5. **[TAREFA 20] - Executar treinamento completo e avaliação do Random Forest com TF-IDF no Colab**
-   - Rodar protocolo completo para Random Forest, gerar artefatos em `results/` e validar resultados de classificação.
-6. **[TAREFA 21] - Executar treinamento completo e avaliação do Gradient Boosting com TF-IDF no Colab**
-   - Rodar protocolo completo para Gradient Boosting, gerar artefatos em `results/` e validar resultados de classificação.
-7. **[TAREFA 22] - Executar treinamento completo do XGBoost com TF-IDF e consolidar comparação com o Artigo**
-   - Rodar protocolo completo para XGBoost, gerar comparação XGBoost 58f vs. XGBoost TF-IDF, atualizar `docs/diferencas.md` e gerar tabela para os slides da apresentação final.
+1. **[TAREFA 16] - Organizar o pipeline de treino e avaliação com TF-IDF**
+   - Implementar `src/models/tfidf_protocol.py` e `scripts/train_tfidf_model.py` com carregamento de matrizes, 5-fold CV estratificado com `scoring="f1_macro"`, refit e exportação de resultados.
+2. **[TAREFA 17] - Implementar métricas de classificação e tolerância ordinal**
+   - Implementar acurácia exata, F1-macro, F1-weighted, acurácia adjacente ($\text{Acc}_{\pm 1}$), precisão/recall por classe e matriz de confusão em `src/evaluation/metrics.py`, com testes unitários em `tests/test_metrics.py`.
+3. **[TAREFA 18] - Treinar modelo XGBoost com TF-IDF no Google Colab**
+   - Criar `notebooks/xgboost_tfidf_colab.ipynb`, rodar o treino completo no Colab, salvar artefatos e gerar a comparação direta contra a Tabela 3 do artigo.
+4. **[TAREFA 19] - Treinar modelo SVM com TF-IDF no Google Colab**
+   - Criar `notebooks/svm_tfidf_colab.ipynb`, rodar validação cruzada rápida com `LinearSVC` no Colab para garantir comparabilidade metodológica justa.
+5. **[TAREFA 20] - Treinar modelo Random Forest com TF-IDF no Google Colab**
+   - Criar `notebooks/random_forest_tfidf_colab.ipynb` com restrições adequadas de árvore (`max_features="sqrt"`), rodar treino completo e salvar artefatos.
+6. **[TAREFA 21] - Treinar modelo Gradient Boosting com TF-IDF no Google Colab**
+   - Criar `notebooks/gradient_boosting_tfidf_colab.ipynb` com otimização adequada para alta dimensão, rodar treino completo e salvar artefatos.
+7. **[TAREFA 22] - Consolidar resultados e preparar análise para a apresentação final**
+   - Consolidar as tabelas comparativas em `docs/diferencas.md` e gerar os resumos visuais para os slides (Tabela 3 vs XGBoost TF-IDF e métricas de classificação).
