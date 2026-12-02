@@ -145,7 +145,14 @@ def test_save_article_results_grava_os_quatro_artefatos(resultado, dados, tmp_pa
     assert paths["folds"].name == "svm_rq1_folds.csv"
     assert paths["holdout"].name == "svm_rq1_holdout.json"
     assert paths["confusion_matrix"].name == "confusion_matrix_svm.png"
+    assert paths["classification"].name == "svm_rq1_classification.json"
+    assert paths["confusion_heatmap"].name == "confusion_heatmap_svm.png"
     assert all(p.stat().st_size > 0 for p in paths.values())
+
+    clf = json.loads(paths["classification"].read_text(encoding="utf-8"))["metrics"]
+    assert set(clf["per_class"]) == {"1", "2", "3", "4", "5"}
+    assert 0.0 <= clf["accuracy"] <= clf["accuracy_adjacent"] <= 1.0
+    assert clf["euclidean"] <= clf["manhattan"]
 
     resumo = json.loads(paths["summary"].read_text(encoding="utf-8"))
     assert resumo["protocol"]["n_splits"] == 5 and resumo["protocol"]["shuffle"] is False

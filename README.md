@@ -380,6 +380,21 @@ Saídas (`<m>` = `gradient_boosting`):
 
 `scripts/train_gradient_boosting_tfidf.py` reutiliza o TF-IDF da Issue 6 (`ensure_tfidf`), faz uma busca curta (`--n-iter 6`, 3 folds, RMSE) só no treino e avalia no teste oficial; `--no-search` usa parâmetros fixos. A comparação com `baseline_logreg.json` só se grava na base completa. As decisões e diferenças em relação ao artigo estão em [`docs/diferencas.md`](docs/diferencas.md), seção 5.
 
+## Métricas de avaliação
+
+O módulo `src/evaluation/metrics.py` reúne as métricas usadas em todos os modelos. Os rótulos são `0..4` (`encode_rating`); o erro em estrelas usa a escala 1 a 5.
+
+| Função | O que calcula |
+| --- | --- |
+| `compute_metrics` | Acurácia, F1 macro, MAE e RMSE (usada pelo protocolo do artigo) |
+| `compute_classification_metrics` | `accuracy`, `f1_macro`, `f1_weighted`, `precision_macro`, `recall_macro` e `per_class` (precisão, recall, F1 e suporte das estrelas 1 a 5) |
+| `compute_adjacent_accuracy` | Acurácia adjacente Acc±k = P(\|y_real − y_pred\| ≤ k), com k = 1 por padrão |
+| `compute_distance_metrics` | Distância de Manhattan (soma dos erros absolutos; dividida por n é o MAE) e Euclidiana (raiz da soma dos erros ao quadrado; dividida por √n é o RMSE), mais versões normalizadas em [0, 1] pelo pior caso (erro de 4 estrelas em todos os exemplos) |
+| `compute_binary_auc` | AUC binarizada do artigo (4–5 estrelas contra 1–3) a partir das predições de classe |
+| `compute_all_metrics` | Todas as anteriores juntas: MAE, RMSE e AUC binarizada junto com as métricas de classificação, a acurácia adjacente (`accuracy_adjacent`) e as distâncias |
+
+O protocolo do artigo grava, além dos arquivos já descritos, `results/metrics/<modelo>_rq1_classification.json` (as métricas acima sobre as predições fora-da-dobra dos 5 folds agregadas, e não a média por fold) e `results/figures/confusion_heatmap_<modelo>.png`, um mapa de calor 5x5 com os valores brutos e, ao lado, os percentuais normalizados por recall (cada linha soma 100% e a diagonal é o recall de cada estrela). A função `save_confusion_heatmap` está em `src/evaluation/plots.py`.
+
 ## Testes automatizados
 
 Os testes ficam em `tests/` e usam [pytest](https://docs.pytest.org/). Com o ambiente virtual ativado, na raiz do repositório:
@@ -403,7 +418,7 @@ Cobertura por etapa do pipeline:
 | Normalização | `test_normalization.py`, `test_normalizacao_casos_reais.py` |
 | Label encoding | `test_encoding.py`, `test_encoding_dados_reais.py` |
 | Embedding TF-IDF | `test_embedding.py`, `test_tfidf_reuso.py` |
-| Métricas e baseline | `test_metrics.py`, `test_metricas_valores_conhecidos.py`, `test_baseline.py` |
+| Métricas (classificação, acurácia adjacente, distâncias) e baseline | `test_metrics.py`, `test_metricas_valores_conhecidos.py`, `test_baseline.py` |
 | Reprodutibilidade (seed fixa) | `test_reprodutibilidade.py`, `test_splitting.py` |
 | Protocolo do artigo e SVM (RQ1) | `test_article_protocol.py`, `test_svm.py`, `test_train_article_model.py`, `test_article_protocol_dados_reais.py` |
 | Random Forest (RQ1) | `test_random_forest.py` |

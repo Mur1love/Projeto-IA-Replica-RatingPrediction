@@ -51,7 +51,8 @@ from sklearn.metrics import confusion_matrix, roc_auc_score
 from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold, train_test_split
 
 from src.evaluation.metrics import compute_metrics
-from src.evaluation.plots import save_confusion_matrix
+from src.evaluation.metrics import compute_all_metrics
+from src.evaluation.plots import save_confusion_heatmap, save_confusion_matrix
 from src.preprocessing.encoding import encode_rating, stratify_key
 
 CATEGORY_COL = "categoria"
@@ -505,14 +506,26 @@ def summarize(result: ArticleResult, data: ArticleData) -> dict[str, Any]:
     }
 
 
+def _json_safe(obj: Any) -> Any:
+    """Converte NaN em ``None`` (JSON válido) e chaves não-string em string."""
+    if isinstance(obj, dict):
+        return {str(k): _json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, float) and obj != obj:
+        return None
+    return obj
+
+
 def save_article_results(
     result: ArticleResult, data: ArticleData, output_dir: str | Path
 ) -> dict[str, Path]:
     """Grava JSON agregado, CSV por fold, JSON do holdout e matriz de confusão.
 
     Arquivos (``<m>`` = nome do modelo): ``metrics/<m>_rq1.json``,
-    ``metrics/<m>_rq1_folds.csv``, ``metrics/<m>_rq1_holdout.json`` e
-    ``figures/confusion_matrix_<m>.png``.
+    ``metrics/<m>_rq1_folds.csv``, ``metrics/<m>_rq1_holdout.json``,
+    ``metrics/<m>_rq1_classification.json`` (métricas de classificação, acurácia
+    adjacente e distâncias L1/L2 sobre as predições fora-da-dobra),
+    ``figures/confusion_matrix_<m>.png`` e ``figures/confusion_heatmap_<m>.png``
+    (mapa de calor 5x5: valores brutos e % por recall).
     """
     name = result.spec.name
     out = Path(output_dir)
@@ -525,6 +538,8 @@ def save_article_results(
         "folds": metrics_dir / f"{name}_rq1_folds.csv",
         "holdout": metrics_dir / f"{name}_rq1_holdout.json",
         "confusion_matrix": figures_dir / f"confusion_matrix_{name}.png",
+        "classification": metrics_dir / f"{name}_rq1_classification.json",
+        "confusion_heatmap": figures_dir / f"confusion_heatmap_{name}.png",
     }
     paths["summary"].write_text(
         json.dumps(summarize(result, data), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -547,5 +562,19 @@ def save_article_results(
         result.oof_pred,
         paths["confusion_matrix"],
         title=f"Matriz de confusão — {name.upper()} (predições dos 5 folds)",
+    )
+    save_confusion_heatmap(
+        result.y_true,
+        result.oof_pred,
+        paths["confusion_heatmap"],
+        title=f"Matriz de confusão 5x5 — {name.upper()} (predições dos 5 folds)",
+    )
+    classification = {
+        "model": name,
+        "scope": "predições fora-da-dobra dos 5 folds agregadas (não é média por fold)",
+        "metrics": _json_safe(compute_all_metrics(result.y_true, result.oof_pred)),
+    }
+    paths["classification"].write_text(
+        json.dumps(classification, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return paths
