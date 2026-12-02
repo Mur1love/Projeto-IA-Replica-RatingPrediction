@@ -56,6 +56,14 @@ def test_celula_de_dependencias_instala_xgboost_e_shap():
     assert "pip install -q xgboost shap" in cell1
 
 
+def test_celula_1_permite_executar_antes_do_merge():
+    """Enquanto a Tarefa 18 não está na main, o Colab troca para a branch do PR (Issue 34)."""
+    cell1 = "".join(_notebook()["cells"][1]["source"])
+    assert "BRANCH" in cell1
+    assert "issue-34-xgboost-tfidf-colab" in cell1
+    assert "git checkout" in cell1
+
+
 def test_celulas_sao_python_valido():
     """Cada célula de código compila (linhas de mágica !/% são ignoradas)."""
     for i, cell in enumerate(_notebook()["cells"]):
