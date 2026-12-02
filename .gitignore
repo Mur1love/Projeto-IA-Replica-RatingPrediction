@@ -71,6 +71,14 @@ results/figures/*
 !results/figures/confusion_heatmap_svm.png
 !results/figures/confusion_heatmap_xgboost.png
 !results/figures/confusion_heatmap_gradient_boosting.png
+!results/figures/confusion_matrix_xgboost_tfidf.png
+!results/figures/confusion_heatmap_xgboost_tfidf.png
+!results/figures/shap_xgboost_tfidf_global_bar.png
+!results/figures/shap_xgboost_tfidf_classe_1.png
+!results/figures/shap_xgboost_tfidf_classe_2.png
+!results/figures/shap_xgboost_tfidf_classe_3.png
+!results/figures/shap_xgboost_tfidf_classe_4.png
+!results/figures/shap_xgboost_tfidf_classe_5.png
 results/metrics/*
 !results/metrics/.gitkeep
 !results/metrics/baseline_logreg.json
@@ -85,6 +93,7 @@ results/metrics/*
 !results/metrics/xgboost_rq1_folds.csv
 !results/metrics/xgboost_rq1_holdout.json
 !results/metrics/xgboost_tfidf.json
+!results/metrics/xgboost_tfidf_folds.csv
 !results/metrics/gradient_boosting_rq1.json
 !results/metrics/gradient_boosting_rq1_folds.csv
 !results/metrics/gradient_boosting_rq1_holdout.json

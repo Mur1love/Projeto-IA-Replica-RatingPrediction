@@ -52,6 +52,7 @@ A documentação consolidada do projeto está em:
 | Random Forest com as 58 features (RQ1) | Parcial: amostra de 5.000 linhas, 1 candidato | `results/metrics/random_forest_rq1*.json` e `docs/diferencas.md` §6 |
 | XGBoost com as 58 features (RQ1) | Parcial: modo rápido (2.000 linhas) | `results/sample/` e `docs/diferencas.md` §4 |
 | Gradient Boosting com as 58 features (RQ1) | Parcial: modo rápido (2.000 linhas) | `results/sample/` e `docs/diferencas.md` §5 |
+| XGBoost + TF-IDF (Tarefa 18, Colab) | Pendente: notebook pronto, execução no Colab | `notebooks/xgboost_tfidf_colab.ipynb` |
 | PP2, PP3 e PP4 | Pendentes | — |
 
 > **Importante:** apenas o SVM foi executado no protocolo completo do artigo. Os números de Random Forest, XGBoost e Gradient Boosting não são comparáveis à Tabela 3. Veja a consolidação em [`docs/diferencas.md`](docs/diferencas.md), seção 7, e em [`docs/documentacao.md`](docs/documentacao.md), seção 10.
@@ -75,7 +76,8 @@ A documentação consolidada do projeto está em:
 ├── notebooks/
 │   ├── auditoria_dados.ipynb
 │   ├── baseline_logreg_colab.ipynb
-│   └── baseline_logreg_validation_colab.ipynb
+│   ├── baseline_logreg_validation_colab.ipynb
+│   └── xgboost_tfidf_colab.ipynb
 ├── results/
 │   ├── figures/                  # Matrizes de confusão (PNG)
 │   ├── metrics/                  # JSON/CSV versionados
@@ -87,6 +89,7 @@ A documentação consolidada do projeto está em:
 │   ├── train_baseline_validation.py
 │   ├── compare_normalization.py
 │   ├── train_article_model.py
+│   ├── train_tfidf_model.py
 │   ├── train_svm_tfidf.py
 │   ├── train_random_forest_tfidf.py
 │   ├── train_xgboost_tfidf.py
@@ -94,7 +97,7 @@ A documentação consolidada do projeto está em:
 ├── src/
 │   ├── data/splitting.py
 │   ├── preprocessing/{normalization,encoding,embedding}.py
-│   ├── models/{article_protocol,baseline,svm,random_forest,xgboost,gradient_boosting}.py
+│   ├── models/{article_protocol,baseline,svm,random_forest,xgboost,gradient_boosting,tfidf_protocol}.py
 │   ├── evaluation/{metrics,plots}.py
 │   └── utils/
 ├── tests/                        # Testes automatizados (pytest)
@@ -380,6 +383,29 @@ Saídas (`<m>` = `gradient_boosting`):
 
 `scripts/train_gradient_boosting_tfidf.py` reutiliza o TF-IDF da Issue 6 (`ensure_tfidf`), faz uma busca curta (`--n-iter 6`, 3 folds, RMSE) só no treino e avalia no teste oficial; `--no-search` usa parâmetros fixos. A comparação com `baseline_logreg.json` só se grava na base completa. As decisões e diferenças em relação ao artigo estão em [`docs/diferencas.md`](docs/diferencas.md), seção 5.
 
+## Protocolo padronizado com TF-IDF e notebook do Colab (Tarefa 18)
+
+`scripts/train_tfidf_model.py` (`src/models/tfidf_protocol.py`) é o protocolo uniforme para treinar um modelo sobre a matriz TF-IDF da Issue 6: 5-fold CV estratificado no treino (F1-macro), `RandomizedSearchCV` com seed 42, refit no treino completo e avaliação única no teste oficial (`tfidf_test.npz`). Grava `results/metrics/<modelo>_tfidf_cv.json`.
+
+```bash
+python scripts/train_tfidf_model.py --model xgboost                 # base completa (~2–4 h)
+python scripts/train_tfidf_model.py --model xgboost --sample-n 4000 # modo rápido
+```
+
+O grid do XGBoost (`XGB_GRID`) cobre `n_estimators`, `learning_rate`, `max_depth`, `subsample` e `colsample_bytree`, mais `reg_alpha` e `reg_lambda` (regularização L1/L2 para texto esparso) e `tree_method="hist"` fixado, conforme a Issue 34.
+
+O notebook [`notebooks/xgboost_tfidf_colab.ipynb`](notebooks/xgboost_tfidf_colab.ipynb) executa a Tarefa 18 no Google Colab: sobe os 5 artefatos de `data/processed/` por upload (~14 MB), valida a fiação com um modo rápido (amostra de 4 mil linhas) e roda a busca completa com sintonia no treino e refit no teste oficial. Exporta:
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `results/metrics/xgboost_tfidf.json` | Protocolo, melhores parâmetros, CV F1-macro, métricas do teste oficial, métricas de classificação (Acurácia, F1-macro, Acc±1) e comparação com a linha XGBoost da Tabela 3 (MAE 0.9499, RMSE 1.3721, AUC 0.7390) |
+| `results/metrics/xgboost_tfidf_folds.csv` | Métricas de cada fold do CV (mesmos folds da sintonia) |
+| `results/figures/confusion_matrix_xgboost_tfidf.png` | Matriz de confusão 5x5 no teste oficial |
+| `results/figures/confusion_heatmap_xgboost_tfidf.png` | Mapa de calor 5x5 (valores brutos e % por recall) |
+| `results/figures/shap_xgboost_tfidf_*.png` | Análise SHAP (`TreeExplainer`): |SHAP| médio global e por classe de estrelas, em amostra estratificada de 1.000 avaliações do teste, com termos mapeados por `tfidf_vectorizer.joblib` (`get_feature_names_out()`) |
+
+O modelo ajustado (`xgboost_tfidf_best.joblib`) e o artefato SHAP (`shap_xgboost_tfidf_values.joblib`) ficam em `results/models/` para reuso e não são versionados — a última célula do notebook os baixa do Colab junto com os demais artefatos.
+
 ## Métricas de avaliação
 
 O módulo `src/evaluation/metrics.py` reúne as métricas usadas em todos os modelos. Os rótulos são `0..4` (`encode_rating`); o erro em estrelas usa a escala 1 a 5.
@@ -424,6 +450,7 @@ Cobertura por etapa do pipeline:
 | Random Forest (RQ1) | `test_random_forest.py` |
 | XGBoost (RQ1) | `test_xgboost.py` |
 | Gradient Boosting (RQ1) | `test_gradient_boosting.py` |
+| Notebooks do Colab (baseline e XGBoost TF-IDF) | `test_colab_notebook.py`, `test_colab_validation_notebook.py`, `test_colab_xgboost_notebook.py` |
 
 Observações:
 

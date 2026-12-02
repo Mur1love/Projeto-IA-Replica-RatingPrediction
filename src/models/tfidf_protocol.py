@@ -146,6 +146,11 @@ XGB_GRID = {
     "max_depth": [6, 10],
     "subsample": [0.8, 1.0],
     "colsample_bytree": [0.6, 1.0],
+    # Issue 34: regularização L1/L2 (evita overfitting em texto esparso) e o
+    # algoritmo de construção das árvores fixado ("hist", padrão do xgboost 3.x).
+    "reg_alpha": [0, 0.1, 1],
+    "reg_lambda": [1, 1.5, 2],
+    "tree_method": ["hist"],
 }
 
 MODELS: dict[str, TfidfModelSpec] = {
