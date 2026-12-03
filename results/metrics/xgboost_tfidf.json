@@ -1,0 +1,169 @@
+{
+  "model": "xgboost",
+  "features": "tfidf",
+  "protocol": {
+    "search": "RandomizedSearchCV",
+    "scoring": "f1_macro",
+    "cv": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+    "cv_stratified_by": "rating (label 0..4), somente no treino",
+    "refit": "melhor modelo reajustado no treino completo",
+    "evaluation": "teste oficial (tfidf_test.npz), uma única vez",
+    "n_iter_requested": 10,
+    "n_candidates_evaluated": 10,
+    "seed": 42,
+    "n_jobs": 2,
+    "device": "cpu",
+    "search_source": "/home/mleal/Workspace/Projeto-IA-Replica-RatingPrediction/results/metrics/xgboost_tfidf_cv.json (busca executada localmente via scripts/train_tfidf_model.py --model xgboost); este script refaz refit, folds, teste oficial, figuras e SHAP"
+  },
+  "data": {
+    "n_train": 41171,
+    "n_test": 10292,
+    "n_features": 28500,
+    "sample_n": null
+  },
+  "param_grid": {
+    "n_estimators": [
+      100,
+      200,
+      300
+    ],
+    "learning_rate": [
+      0.05,
+      0.1,
+      0.2
+    ],
+    "max_depth": [
+      6,
+      10
+    ],
+    "subsample": [
+      0.8,
+      1.0
+    ],
+    "colsample_bytree": [
+      0.6,
+      1.0
+    ],
+    "reg_alpha": [
+      0,
+      0.1,
+      1
+    ],
+    "reg_lambda": [
+      1,
+      1.5,
+      2
+    ],
+    "tree_method": [
+      "hist"
+    ]
+  },
+  "best_params": {
+    "tree_method": "hist",
+    "subsample": 1.0,
+    "reg_lambda": 2,
+    "reg_alpha": 0,
+    "n_estimators": 300,
+    "max_depth": 10,
+    "learning_rate": 0.2,
+    "colsample_bytree": 1.0
+  },
+  "cv_f1_macro": {
+    "mean": 0.4696730383730269,
+    "std": 0.0040231692990833935
+  },
+  "test_metrics": {
+    "mae": 0.7343567819665759,
+    "rmse": 1.1447000160305536,
+    "f1_macro": 0.47034587425721713,
+    "accuracy": 0.47629226583754375,
+    "auc": 0.8116969446920145,
+    "auc_scores": 0.900514295281399
+  },
+  "classification": {
+    "accuracy": 0.47629226583754375,
+    "f1_macro": 0.47034587425721713,
+    "mae": 0.7343567819665759,
+    "rmse": 1.1447000160305536,
+    "f1_weighted": 0.470367968632014,
+    "precision_macro": 0.46734455452547924,
+    "recall_macro": 0.47626277409545387,
+    "per_class": {
+      "1": {
+        "precision": 0.5488756310234052,
+        "recall": 0.5808644973288004,
+        "f1": 0.5644171779141104,
+        "support": 2059
+      },
+      "2": {
+        "precision": 0.37704081632653064,
+        "recall": 0.3589120932491501,
+        "f1": 0.36775317243095296,
+        "support": 2059
+      },
+      "3": {
+        "precision": 0.37613697164258963,
+        "recall": 0.34159378036929056,
+        "f1": 0.35803412274000507,
+        "support": 2058
+      },
+      "4": {
+        "precision": 0.43614718614718617,
+        "recall": 0.39183276616431695,
+        "f1": 0.41280409731113954,
+        "support": 2057
+      },
+      "5": {
+        "precision": 0.5985221674876847,
+        "recall": 0.7081107333657115,
+        "f1": 0.6487208008898776,
+        "support": 2059
+      }
+    },
+    "accuracy_adjacent": 0.8519238243295764,
+    "manhattan": 7558.0,
+    "euclidean": 116.1292383510716,
+    "manhattan_norm": 0.18358919549164399,
+    "euclidean_norm": 0.2861750040076384,
+    "auc": 0.8116969446920145
+  },
+  "comparison_with_article_table3": {
+    "mae": {
+      "artigo_media": 0.9499,
+      "artigo_std": 0.0047,
+      "replica": 0.7343567819665759,
+      "delta_replica_menos_artigo": -0.21554321803342402
+    },
+    "rmse": {
+      "artigo_media": 1.3721,
+      "artigo_std": 0.0055,
+      "replica": 1.1447000160305536,
+      "delta_replica_menos_artigo": -0.2273999839694465
+    },
+    "auc": {
+      "artigo_media": 0.739,
+      "artigo_std": 0.0046,
+      "replica": 0.8116969446920145,
+      "delta_replica_menos_artigo": 0.07269694469201449
+    }
+  },
+  "comparison_note": "XGBoost TF-IDF (esta tarefa) vs. XGBoost 58 features da Tabela 3 (menor é melhor em MAE/RMSE; maior é melhor em AUC)",
+  "folds_mean": {
+    "mae": 0.7392339963770695,
+    "rmse": 1.1480443263423288,
+    "f1_macro": 0.4696730383730269,
+    "accuracy": 0.4749703061587013,
+    "auc": 0.8088042030519886,
+    "auc_scores": 0.896644059373944
+  },
+  "versions": {
+    "sklearn": "1.9.1",
+    "xgboost": "3.4.1",
+    "xgboost_params_tree_method": "hist"
+  },
+  "timing_seconds": {
+    "search_and_refit": 17287.157,
+    "evaluation": 0.808,
+    "folds_and_artifacts": 4183.3
+  }
+}
