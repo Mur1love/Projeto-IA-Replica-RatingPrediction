@@ -89,6 +89,15 @@ def test_protocolo_completo_por_modelo(processed, nome):
     assert {"mae", "rmse", "accuracy", "auc"} <= set(m)
  
  
+def test_grid_xgboost_cobre_regularizacao_e_tree_method():
+    """Issue 34: grid do XGBoost p/ texto esparso pede reg_alpha, reg_lambda e tree_method."""
+    assert set(tp.XGB_GRID) == {
+        "n_estimators", "learning_rate", "max_depth", "subsample", "colsample_bytree",
+        "reg_alpha", "reg_lambda", "tree_method",
+    }
+    assert tp.XGB_GRID["tree_method"] == ["hist"]
+
+
 def test_xgboost_roda_se_instalado(processed):
     pytest.importorskip("xgboost")
     data = tp.load_tfidf_data(processed)
