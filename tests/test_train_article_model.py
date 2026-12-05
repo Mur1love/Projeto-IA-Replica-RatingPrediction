@@ -110,7 +110,7 @@ def test_cli_svm_tfidf_com_comparacao_na_base_completa(article_csvs, tmp_path):
         "--output-dir", str(out), "--baseline-json", str(base),
     ])
     assert rc == 0
-    payload = json.loads((out / "metrics" / "svm_tfidf.json").read_text(encoding="utf-8"))
+    payload = json.loads((out / "metrics" / "svm_tfidf_svc.json").read_text(encoding="utf-8"))
     assert payload["params"] == {"kernel": "linear", "C": 1.0}
     assert set(payload["comparison_with_baseline"]["delta_svm_minus_logreg"]) == {
         "accuracy", "f1_macro", "mae", "rmse"}
@@ -140,5 +140,5 @@ def test_cli_svm_tfidf_modo_rapido_nao_compara(article_csvs, tmp_path):
         "--train", str(train_csv), "--test", str(test_csv), "--processed-dir", str(tmp_path / "proc"),
         "--output-dir", str(out), "--sample-n", "100",
     ])
-    payload = json.loads((out / "metrics" / "svm_tfidf.json").read_text(encoding="utf-8"))
+    payload = json.loads((out / "metrics" / "svm_tfidf_svc.json").read_text(encoding="utf-8"))
     assert payload["sample_n"] == 100 and payload["comparison_with_baseline"] is None

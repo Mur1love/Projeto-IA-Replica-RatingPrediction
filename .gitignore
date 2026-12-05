@@ -73,6 +73,14 @@ results/figures/*
 !results/figures/confusion_heatmap_gradient_boosting.png
 !results/figures/confusion_matrix_xgboost_tfidf.png
 !results/figures/confusion_heatmap_xgboost_tfidf.png
+!results/figures/confusion_matrix_svm_tfidf.png
+!results/figures/confusion_heatmap_svm_tfidf.png
+!results/figures/shap_svm_tfidf_global_bar.png
+!results/figures/shap_svm_tfidf_classe_1.png
+!results/figures/shap_svm_tfidf_classe_2.png
+!results/figures/shap_svm_tfidf_classe_3.png
+!results/figures/shap_svm_tfidf_classe_4.png
+!results/figures/shap_svm_tfidf_classe_5.png
 !results/figures/shap_xgboost_tfidf_global_bar.png
 !results/figures/shap_xgboost_tfidf_classe_1.png
 !results/figures/shap_xgboost_tfidf_classe_2.png
@@ -89,6 +97,8 @@ results/metrics/*
 !results/metrics/svm_rq1_folds.csv
 !results/metrics/svm_rq1_holdout.json
 !results/metrics/svm_tfidf.json
+!results/metrics/svm_tfidf_svc.json
+!results/metrics/svm_tfidf_folds.csv
 !results/metrics/xgboost_rq1.json
 !results/metrics/xgboost_rq1_folds.csv
 !results/metrics/xgboost_rq1_holdout.json

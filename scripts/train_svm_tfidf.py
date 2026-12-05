@@ -5,8 +5,9 @@ Exemplos (a partir da raiz do repositório)::
     python scripts/train_svm_tfidf.py --sample-n 2000   # modo rápido
     python scripts/train_svm_tfidf.py                   # base completa
 
-Grava ``results/metrics/svm_tfidf.json`` (base completa) ou
-``results/sample/metrics/svm_tfidf.json`` (modo rápido). A comparação com
+Grava ``results/metrics/svm_tfidf_svc.json`` (base completa) ou
+``results/sample/metrics/svm_tfidf_svc.json`` (modo rápido). O nome ``svm_tfidf.json``
+fica reservado ao ``LinearSVC`` com busca de C da Tarefa 19 (``notebooks/svm_tfidf_colab.ipynb``). A comparação com
 ``baseline_logreg.json`` só é registrada na base completa.
 """
 from __future__ import annotations
@@ -58,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         p.error(str(exc))
     payload["comparison_with_baseline"] = compare_with_baseline(payload, args.baseline_json)
 
-    out = out_dir / "metrics" / "svm_tfidf.json"
+    out = out_dir / "metrics" / "svm_tfidf_svc.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
