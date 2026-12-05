@@ -55,9 +55,10 @@ A documentação consolidada do projeto está em:
 | XGBoost + TF-IDF (Tarefa 18, Colab) | **Completo**: base completa, 10 candidatos, 5-fold CV, SHAP | `results/metrics/xgboost_tfidf.json` e `notebooks/xgboost_tfidf_colab.ipynb` |
 | Random Forest + TF-IDF (Issue 20, Colab) | **Completo**: base completa, 27 candidatos, 5-fold CV | `results/metrics/random_forest_tfidf.json` e `docs/diferencas.md` §6.6 |
 | SVM (LinearSVC) + TF-IDF (Tarefa 19, Colab) | **Completo**: base completa, 7 valores de `C`, 5-fold CV, SHAP (`LinearExplainer`) | `results/metrics/svm_tfidf.json` e `notebooks/svm_tfidf_colab.ipynb` |
+| Gradient Boosting + TF-IDF (Issue 21, notebook Colab/local) | **Completo**: base completa, 100 candidatos (grid de 108), 5-fold CV | `results/metrics/gradient_boosting_tfidf.json` e `docs/diferencas.md` §5.6 |
 | PP2, PP3 e PP4 | Pendentes | — |
 
-> **Importante:** apenas o SVM foi executado no protocolo completo do artigo (58 features, RQ1). Os números de Random Forest, XGBoost e Gradient Boosting com as 58 features não são comparáveis à Tabela 3. O Random Forest e o XGBoost também foram executados por completo no protocolo TF-IDF (Issues 20 e 34), que é complementar e não equivale ao protocolo do artigo. Veja a consolidação em [`docs/diferencas.md`](docs/diferencas.md), seção 7, e em [`docs/documentacao.md`](docs/documentacao.md), seção 10.
+> **Importante:** apenas o SVM foi executado no protocolo completo do artigo (58 features, RQ1). Os números de Random Forest, XGBoost e Gradient Boosting com as 58 features não são comparáveis à Tabela 3. O Random Forest, o XGBoost e o Gradient Boosting também foram executados por completo no protocolo TF-IDF (Issues 20, 34 e 21), que é complementar e não equivale ao protocolo do artigo. Veja a consolidação em [`docs/diferencas.md`](docs/diferencas.md), seção 7, e em [`docs/documentacao.md`](docs/documentacao.md), seção 10.
 
 ## Estrutura do repositório
 
@@ -79,6 +80,7 @@ A documentação consolidada do projeto está em:
 │   ├── auditoria_dados.ipynb
 │   ├── baseline_logreg_colab.ipynb
 │   ├── baseline_logreg_validation_colab.ipynb
+│   ├── gradient_boosting_tfidf_colab.ipynb
 │   ├── random_forest_tfidf_colab.ipynb
 │   └── xgboost_tfidf_colab.ipynb
 ├── results/
@@ -472,6 +474,46 @@ O SHAP usa o `LinearExplainer` sobre o melhor `LinearSVC` já ajustado, em amost
 
 O modelo (`svm_tfidf_best.joblib`) e o artefato SHAP compacto (`shap_svm_tfidf_values.joblib`: |SHAP| médio por classe, termos principais e índices das amostras) ficam em `results/models/` e não são versionados. O resultado anterior do `SVC` com `C=1,0` fixo foi preservado em `results/metrics/svm_tfidf_svc.json`, e `scripts/train_svm_tfidf.py` passou a gravar nesse nome.
 
+## Gradient Boosting com TF-IDF (Issue 21)
+
+O notebook [`notebooks/gradient_boosting_tfidf_colab.ipynb`](notebooks/gradient_boosting_tfidf_colab.ipynb) treina o `GradientBoostingClassifier` sobre a matriz TF-IDF da Issue 6 (28.500 colunas, `fit` só no treino) com o protocolo padronizado: 5-fold CV estratificado **só no treino** (F1 macro), `RandomizedSearchCV` com seed 42, refit no treino completo e avaliação **única** no teste oficial. O notebook detecta se está no Colab ou em uma máquina local: no Colab clona o repositório e pede o upload dos CSVs; localmente usa a pasta atual e até 8 núcleos (`N_JOBS`).
+
+**Estimador:** o `HistGradientBoostingClassifier` não aceita matriz esparsa (exige `.toarray()`; 41 mil × 28,5 mil em `float32` seriam ≈ 4,7 GB só no treino). Por isso usa-se o `GradientBoostingClassifier`, que lê a matriz CSR, com as restrições pedidas na issue: `max_depth` limitado, `subsample` < 1 e `max_features=0.05` (5% das colunas em cada divisão).
+
+**Grid:** `n_estimators` ∈ {100, 200, 300, 500}, `learning_rate` ∈ {0,05; 0,1; 0,2}, `max_depth` ∈ {3, 5, 8}, `subsample` ∈ {0,5; 0,65; 0,8} e `max_features=0.05` fixo: 4 × 3 × 3 × 3 = **108 combinações**, das quais `n_iter=100` sorteia **100 candidatos** (o código original do artigo usa `n_iter=300`; o professor autorizou 100). O grid foi definido pela equipe: o artigo não tem grid de Gradient Boosting para TF-IDF (a Tabela 3 usa as 58 features).
+
+Resultado no teste oficial (10.292 linhas; 41.171 de treino). Melhores parâmetros: `n_estimators=500`, `learning_rate=0,05`, `max_depth=8`, `subsample=0,5`; F1 macro médio no CV 0,4720 ± 0,0080.
+
+| Métrica | GBT + TF-IDF | LR + TF-IDF (`baseline_logreg.json`) | Δ (GBT − LR) |
+| --- | ---: | ---: | ---: |
+| Acurácia | 0,4845 | 0,4898 | −0,0053 |
+| F1 macro | 0,4816 | 0,4862 | −0,0046 |
+| MAE (estrelas) | 0,7130 | 0,6819 | +0,0311 |
+| RMSE (estrelas) | 1,1098 | 1,0619 | +0,0479 |
+
+Acurácia adjacente (Acc±1): 0,8536. AUC (predições binárias, 4–5 estrelas positivas): 0,8119.
+
+Comparação com a linha **Gradient Boosting da Tabela 3 do artigo** (58 features, média ± desvio entre 5 folds):
+
+| Métrica | Artigo (Tabela 3) | GBT + TF-IDF (teste oficial) | Δ (réplica − artigo) |
+| --- | --- | ---: | ---: |
+| MAE | 0,9612 ± 0,0061 | 0,7130 | −0,2482 |
+| RMSE | 1,3727 ± 0,0051 | 1,1098 | −0,2629 |
+| AUC | 0,7318 ± 0,0058 | 0,8119 | +0,0801 |
+
+Essa comparação **não é direta**: as features (TF-IDF contra 58 features manuais), o protocolo (teste único contra média de 5 folds com o teste dentro da validação cruzada) e o critério da busca (F1 macro contra RMSE) são diferentes. Ela fica no JSON como `comparison_with_article_table3`, com o `comparison_note`. Leitura, limitações e comportamento computacional em [`docs/diferencas.md`](docs/diferencas.md), seção 5.6.
+
+Saídas:
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `results/metrics/gradient_boosting_tfidf.json` | Protocolo, grid, melhores parâmetros, 5 melhores candidatos, métricas de CV e do teste (com `per_class`), comparações com a LR e com a Tabela 3, tempos e comportamento computacional |
+| `results/metrics/gradient_boosting_tfidf_folds.csv` | Métricas e tempo de ajuste de cada fold |
+| `results/figures/confusion_matrix_gradient_boosting_tfidf.png` | Matriz de confusão 5x5 no teste oficial |
+| `results/models/gradient_boosting_tfidf_best.joblib` | Modelo ajustado (≈ 6 MB), para reuso (por exemplo, SHAP); **não é versionado** |
+
+Para rodar, abra o notebook (Colab ou local) e execute as células em ordem. As variáveis de ambiente `SAMPLE_N` (amostra, grava em `results/sample/`), `N_ITER` e `N_JOBS` permitem um teste rápido. O script `scripts/train_gradient_boosting_tfidf.py` (busca curta, 3 folds) é uma execução anterior e grava o **mesmo** `gradient_boosting_tfidf.json`: não o execute depois do notebook, ou ele sobrescreve este resultado.
+
 ## Métricas de avaliação
 
 O módulo `src/evaluation/metrics.py` reúne as métricas usadas em todos os modelos. Os rótulos são `0..4` (`encode_rating`); o erro em estrelas usa a escala 1 a 5.
@@ -516,7 +558,7 @@ Cobertura por etapa do pipeline:
 | Random Forest (RQ1) | `test_random_forest.py` |
 | XGBoost (RQ1) | `test_xgboost.py` |
 | Gradient Boosting (RQ1) | `test_gradient_boosting.py` |
-| Notebooks do Colab (baseline, XGBoost TF-IDF e Random Forest TF-IDF) | `test_colab_notebook.py`, `test_colab_validation_notebook.py`, `test_colab_xgboost_notebook.py`, `test_colab_svm_notebook.py`, `test_random_forest_tfidf_colab.py` |
+| Notebooks do Colab (baseline, XGBoost, Random Forest e Gradient Boosting com TF-IDF) | `test_colab_notebook.py`, `test_colab_validation_notebook.py`, `test_colab_xgboost_notebook.py`, `test_colab_svm_notebook.py`, `test_random_forest_tfidf_colab.py`, `test_gradient_boosting_tfidf_colab.py` |
 
 Observações:
 

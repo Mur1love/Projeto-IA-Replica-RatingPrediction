@@ -11,13 +11,13 @@ Este documento registra onde a réplica se afasta do artigo *Rating Prediction i
 | Métricas | MAE, RMSE e AUC | Acurácia, F1 macro, MAE e RMSE no baseline TF-IDF; MAE, RMSE, F1 macro, acurácia e AUC no protocolo do artigo | A AUC está implementada no harness do protocolo do artigo, não no baseline LR. |
 | Representação no SVM (RQ1) | 58 features manuais | SVM com as 58 features (seção 3) e, como comparação complementar, SVM sobre TF-IDF | O SVM com as 58 features é a reprodução do artigo; o SVM com TF-IDF é um experimento próprio. |
 | Random Forest (RQ1) | 58 features, 5 folds, `n_iter=300`, `random_state=None` | Modelo e grid implementados; execução versionada é uma amostra de 5.000 linhas com 1 candidato e `random_state=42` | A execução completa do grid de 19.440 combinações **não** foi feita; os números não são comparáveis à Tabela 3. Seção 6. |
-| Gradient Boosting (RQ1) | Grid de 2160 combinações, `n_iter=300` | Mesmo grid e protocolo; nesta etapa só o **modo rápido** foi executado (`--sample-n 2000`, `n_iter=5`) | Execução completa pendente; números não comparáveis. Seções 5.2 e 5.3. |
+| Gradient Boosting (RQ1) | Grid de 2160 combinações, `n_iter=300` | Mesmo grid e protocolo; nesta etapa só o **modo rápido** foi executado (`--sample-n 2000`, `n_iter=5`) | Execução completa pendente; números não comparáveis. A versão com TF-IDF foi concluída na Issue 21 (seção 5.6). Seções 5.2 e 5.3. |
 | XGBoost (RQ1) | 58 features, 5 folds, `n_iter=300` | Apenas modo rápido (`--sample-n 2000`, `n_iter=20`) | Execução completa interrompida por hardware; números não comparáveis. Seção 4. |
 | Regressão Logística (RQ1) | LR com 58 features (linha da Tabela 3) | LR + **TF-IDF** no baseline; LR com 58 features não executada | A LR da réplica não é a LR do artigo e não deve ser comparada à Tabela 3. Seção 7.5. |
-| TF-IDF × 58 features | Não existe no artigo (TF-IDF é trabalho futuro) | Comparação complementar para SVM e RF (completas; RF na Issue 20), XGB e GBT (modo rápido) | Experimento próprio; resultados indicativos, sem teste estatístico. Seção 7.3. |
+| TF-IDF × 58 features | Não existe no artigo (TF-IDF é trabalho futuro) | Comparação complementar para SVM (completa), RF e GBT (TF-IDF completo nas Issues 20 e 21; 58 features parcial) e XGB (modo rápido) | Experimento próprio; resultados indicativos, sem teste estatístico. Seção 7.3. |
 | IC de 95% | IC calculado com a linha da média incluída (6 valores, 5 g.l.) | IC calculado só entre os 5 folds (5 valores, 4 g.l.) | O IC publicado é cerca de 24% mais estreito. Seção 3.3. |
 | Duplicatas treino/teste | Não discutidas no artigo | 280 combinações (`categoria`, `text`, `rating`) aparecem nos dois splits (351 ocorrências) | Herdado do split oficial; mantido por fidelidade e pode inflar as métricas. Ver `data/README.md` e seção 7.4. |
-| Status geral da RQ1 | Cinco modelos completos | Apenas o SVM com 58 features foi executado no protocolo completo do artigo | As demais linhas com 58 features são parciais; a RQ1 da réplica está **incompleta**. RF e XGBoost foram concluídos só no protocolo TF-IDF, complementar (seção 6.6). Seção 7. |
+| Status geral da RQ1 | Cinco modelos completos | Apenas o SVM com 58 features foi executado no protocolo completo do artigo | As demais linhas com 58 features são parciais; a RQ1 da réplica está **incompleta**. RF, XGBoost e GBT foram concluídos só no protocolo TF-IDF, complementar (seções 5.6 e 6.6). Seção 7. |
 
 ## 2. Normalização de texto: com e sem
 
@@ -369,7 +369,7 @@ O que é possível comparar no cenário rápido é o GBT nas duas representaçõ
 
 **Leitura, com ressalvas:** no modo rápido, o TF-IDF vence em MAE e RMSE (cerca de −0,15 estrela em ambos) e a AUC binária vai para as 58 features (+0,009). É a mesma direção observada para o XGBoost no modo rápido (seção 4.3). Mas são uma única divisão por representação, com 413 e 500 linhas de teste, treinos de tamanhos diferentes e sem teste estatístico; trate como indício, não como conclusão. A AUC por probabilidades (0,8316) é um diagnóstico diferente da AUC do artigo e não se compara com a Tabela 3.
 
-**A comparação com a Regressão Logística (TAREFA 15) não foi realizada nesta etapa**; ela exige a execução na base completa (seção 5.5). Ressalvas a registrar junto dos números dessa execução: o TF-IDF remove 1 linha de `text` vazio por split, enquanto o GBT com 58 features usa todas; a busca do GBT é curta; e não há teste estatístico da diferença.
+**A comparação com a Regressão Logística (TAREFA 15) não foi realizada nesta etapa**; ela exige a execução na base completa (seção 5.5); essa execução foi feita na Issue 21 (seção 5.6). Ressalvas a registrar junto dos números dessa execução: o TF-IDF remove 1 linha de `text` vazio por split, enquanto o GBT com 58 features usa todas; a busca do GBT é curta; e não há teste estatístico da diferença.
 
 ### 5.5 Como reproduzir
 
@@ -383,6 +383,45 @@ python scripts/train_gradient_boosting_tfidf.py                                 
 ```
 
 Observação: a duração da execução completa depende do `--n-iter` e dos núcleos. Uma estimativa grosseira, por extrapolação de medições em 1.600 e 8 mil linhas (não de uma execução completa), é da ordem de 20 minutos por candidato em 1 núcleo; divida pelo número de núcleos e some o reajuste por fold e o holdout.
+
+### 5.6 GBT + TF-IDF: execução completa (Issue 21)
+
+`notebooks/gradient_boosting_tfidf_colab.ipynb` executa o `GradientBoostingClassifier` sobre a matriz TF-IDF da Issue 6 (28.500 colunas, `fit` só no treino), com o protocolo: 5-fold CV estratificado só no treino (F1 macro), `RandomizedSearchCV` (seed 42), refit no treino completo e avaliação única no teste oficial (41.171 → 10.292 linhas). Substitui a execução curta da seção 5.4 e realiza a comparação com a Regressão Logística que ficou pendente lá.
+
+| Item | Valor |
+| --- | --- |
+| Estimador | `GradientBoostingClassifier` sobre matriz CSR. O `HistGradientBoostingClassifier` foi descartado porque exige matriz densa (≈ 4,7 GB só no treino) |
+| Grid | `n_estimators` ∈ {100, 200, 300, 500}; `learning_rate` ∈ {0,05; 0,1; 0,2}; `max_depth` ∈ {3, 5, 8}; `subsample` ∈ {0,5; 0,65; 0,8}; `max_features=0.05` (4 × 3 × 3 × 3 = 108 combinações) |
+| Candidatos | 100 (`n_iter_requested=100`, `grid_size=108`); o artigo usa `n_iter=300`, e o professor autorizou 100 |
+| Melhores parâmetros | `n_estimators=500`, `learning_rate=0,05`, `max_depth=8`, `subsample=0,5`, `max_features=0.05` |
+| F1 macro no CV | 0,4720 ± 0,0080 |
+| Ambiente | Execução **local** (CPU de 16 threads, `n_jobs=8`), Python 3.14.7, scikit-learn 1.9.1 |
+| Tempo da busca + refit | 2.408 s (≈ 40 min), sendo 79 s do refit final |
+
+Por que `max_features=0.05`: em uma divisão interna do treino (80/20, sem usar o teste), com 150 iterações, `learning_rate=0,1` e `subsample=0,8`, a F1 macro foi 0,462 (profundidade 5) e 0,463 (profundidade 8) com 5% das colunas, contra 0,447 e 0,460 com `sqrt`; com 15% das colunas ficou pior (0,458) e bem mais lento. É uma verificação exploratória de uma única divisão.
+
+Métricas no teste oficial: acurácia 0,4845; F1 macro 0,4816; MAE 0,7130; RMSE 1,1098; Acc±1 0,8536; AUC (predições binárias) 0,8119. Por classe, o F1 é maior nas notas extremas (1 estrela: 0,564; 5 estrelas: 0,664) e menor nas intermediárias (2: 0,379; 3: 0,382; 4: 0,419), como nos demais modelos.
+
+**Contra a Regressão Logística + TF-IDF** (`baseline_logreg.json`): acurácia −0,0053, F1 macro −0,0046, MAE +0,0311 e RMSE +0,0479. O GBT fica **ligeiramente abaixo** da LR, uma diferença pequena. Para referência, o XGBoost + TF-IDF (`xgboost_tfidf.json`, Issue 34) teve acurácia 0,4763, F1 macro 0,4703, MAE 0,7344 e RMSE 1,1447, ou seja, o GBT ficou acima dele em todas essas métricas.
+
+**Contra a linha Gradient Boosting da Tabela 3** (MAE 0,9612 ± 0,0061; RMSE 1,3727 ± 0,0051; AUC 0,7318 ± 0,0058): MAE −0,2482, RMSE −0,2629 e AUC +0,0801, ou seja, números melhores que os do artigo. **Isso não é reprodução nem superação do artigo.** Diferem a representação (TF-IDF contra 58 features), o protocolo (um teste único contra a média de 5 folds com o teste dentro da validação cruzada), o critério da busca (F1 macro contra RMSE) e o grid. O JSON registra a comparação em `comparison_with_article_table3`.
+
+**Comportamento computacional** (registrado em `computational` e `timing_seconds` do JSON):
+
+- 500 ajustes na busca (100 candidatos × 5 folds); tempo médio de ajuste por candidato de 6,8 s a 116,9 s (mediana 29,8 s); os 5 ajustes por fold com os melhores parâmetros somaram 314 s.
+- Pico de memória do processo principal de 262 MB (os workers da busca não entram nessa medida). A matriz de treino esparsa ocupa 12,7 MB (1.044.876 valores não nulos), contra ≈ 4,69 GB se fosse densa em `float32`.
+- O tempo no Colab não foi medido; uma estimativa grosseira (2 CPUs) é de 2 a 3 h, e a execução local foi preferida pelo tempo.
+
+Leitura e limitações:
+
+- **O melhor candidato está no limite do grid em quatro parâmetros:** `n_estimators` no máximo (500), `learning_rate` no mínimo (0,05), `max_depth` no máximo (8) e `subsample` no mínimo (0,5). Valores além desses podem render um pouco mais; não foram testados.
+- Os 5 melhores candidatos ficam entre 0,4698 e 0,4720 de F1 macro, uma diferença menor que o desvio entre folds (≈ 0,007), então a escolha entre eles não é conclusiva.
+- O grid e o número de candidatos foram definidos pela equipe, com restrições de tempo e memória. Foram 100 candidatos de um grid de 108, e não os 300 do código original.
+- Uma única semente e um único split, sem teste estatístico. As duplicatas entre treino e teste (seção 7.4) permanecem.
+- A execução foi local e a issue pede Colab; o notebook detecta o ambiente e roda nos dois.
+- O script `scripts/train_gradient_boosting_tfidf.py` grava o mesmo `gradient_boosting_tfidf.json`: executá-lo depois do notebook sobrescreve este resultado.
+
+Como reproduzir: abrir o notebook (Colab ou local) e executar as células em ordem; `SAMPLE_N=2000` faz um teste rápido e grava em `results/sample/`. Artefatos: `results/metrics/gradient_boosting_tfidf.json`, `results/metrics/gradient_boosting_tfidf_folds.csv`, `results/figures/confusion_matrix_gradient_boosting_tfidf.png` e, sem versionar, `results/models/gradient_boosting_tfidf_best.joblib` (≈ 6 MB, para reuso, por exemplo SHAP).
 
 ## 6. Random Forest com as 58 features (RQ1)
 
@@ -479,7 +518,7 @@ Como reproduzir: abrir o notebook (Colab ou local) e executar as células em ord
 
 ### 7.1 Tabela consolidada da RQ1
 
-Média ± desvio-padrão entre os 5 folds. **Apenas o SVM é comparável à Tabela 3.** Random Forest e XGBoost têm execução completa só no protocolo TF-IDF, complementar e fora desta tabela (seção 6.6 e README).
+Média ± desvio-padrão entre os 5 folds. **Apenas o SVM é comparável à Tabela 3.** Random Forest, XGBoost e Gradient Boosting têm execução completa só no protocolo TF-IDF, complementar e fora desta tabela (seções 5.6 e 6.6 e README).
 
 | Modelo | Execução | MAE | RMSE | AUC | Acurácia | F1 macro |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -491,7 +530,7 @@ Média ± desvio-padrão entre os 5 folds. **Apenas o SVM é comparável à Tabe
 
 Referência do artigo (Tabela 3): GBT 0,9612 / 1,3727 / 0,7318; LR 1,0149 / 1,4691 / 0,7328; RF 0,9717 / 1,4001 / 0,7367; XGB 0,9499 / 1,3721 / 0,7390; SVM 1,0431 / 1,5085 / 0,7304.
 
-**Conclusão:** o SVM reproduz o artigo; RF, XGB e GBT estão parciais; a LR com 58 features não foi executada. A RQ1 da réplica está incompleta e não permite ranking estatístico. As execuções completas de RF e XGBoost com TF-IDF não mudam isso, porque não usam as 58 features nem o protocolo do artigo.
+**Conclusão:** o SVM reproduz o artigo; RF, XGB e GBT estão parciais; a LR com 58 features não foi executada. A RQ1 da réplica está incompleta e não permite ranking estatístico. As execuções completas de RF, XGBoost e GBT com TF-IDF não mudam isso, porque não usam as 58 features nem o protocolo do artigo.
 
 ### 7.2 Holdout complementar
 
@@ -505,9 +544,9 @@ Referência do artigo (Tabela 3): GBT 0,9612 / 1,3727 / 0,7318; LR 1,0149 / 1,46
 | XGBoost | 58 features | 1.587 → 413 | 1,0508 | 1,4159 | 0,7518 |
 | XGBoost | TF-IDF | 2.000 → 500 | 0,9420 | 1,3409 | 0,7267 |
 | Gradient Boosting | 58 features | 1.587 → 413 | 1,0726 | 1,4901 | 0,7422 |
-| Gradient Boosting | TF-IDF | 2.000 → 500 | 0,9260 | 1,3364 | 0,7333 |
+| Gradient Boosting | TF-IDF | 41.171 → 10.292 | 0,7130 | 1,1098 | 0,8119 |
 
-Os holdouts de RF/XGB/GBT são recortes das amostras; apenas LR, SVM e o RF com TF-IDF (Issue 20, seção 6.6) usam a base completa. A AUC do baseline LR não foi registrada.
+Os holdouts de RF/XGB/GBT com 58 features são recortes das amostras; LR, SVM, o RF com TF-IDF (Issue 20, seção 6.6) e o GBT com TF-IDF (Issue 21, seção 5.6) usam a base completa. A AUC do baseline LR não foi registrada.
 
 ### 7.3 TF-IDF × 58 features
 
@@ -516,7 +555,7 @@ Os holdouts de RF/XGB/GBT são recortes das amostras; apenas LR, SVM e o RF com 
 | SVM | 1,0476 | 0,6830 | −0,3646 | Completo, mesmo split oficial |
 | Random Forest | 1,1087 | 0,8649 | −0,2438 | TF-IDF completo (Issue 20); 58 features amostral, treinos diferentes |
 | XGBoost | 1,0508 | 0,9420 | −0,1088 | Modo rápido, treinos diferentes |
-| Gradient Boosting | 1,0726 | 0,9260 | −0,1466 | Modo rápido, treinos diferentes |
+| Gradient Boosting | 1,0726 | 0,7130 | −0,3596 | TF-IDF completo (Issue 21); 58 features em modo rápido, treinos diferentes |
 
 Em todas as comparações disponíveis, o TF-IDF teve MAE menor. A diferença é grande no SVM completo e menor nos modos rápidos. Ressalvas: o TF-IDF remove 1 linha vazia por split; o SVM com 58 features usa hiperparâmetros buscados e o com TF-IDF usa parâmetros fixos; os modos rápidos usam amostras e treinos de tamanhos diferentes; não há teste estatístico. A comparação é **indicativa**, não conclusiva, e não mede o efeito das 58 features no protocolo completo dos demais modelos.
 
@@ -536,7 +575,7 @@ A linha da Tabela 3 é **Logistic Regression com as 58 features** (MAE 1,0149 ±
 2. Executar XGBoost no protocolo completo (grid de 26.244, `n_iter=300`).
 3. Executar Gradient Boosting no protocolo completo (grid de 2.160, `n_iter` documentado).
 4. Executar a LR com as 58 features para completar a Tabela 3.
-5. Executar as comparações TF-IDF + XGB/GBT na base completa (o RF foi concluído na Issue 20, seção 6.6).
+5. Executar as comparações TF-IDF + XGB na base completa (o RF foi concluído na Issue 20, seção 6.6, e o GBT na Issue 21, seção 5.6).
 6. Rodar Friedman/Nemenyi para a PP1.
 7. Executar PP2 (grupos), PP3 (ablation/RFE) e PP4 (por categoria).
 
