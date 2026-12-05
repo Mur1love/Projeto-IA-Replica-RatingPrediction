@@ -1,31 +1,276 @@
 {
   "model": "random_forest",
   "features": "tfidf (Issue 6)",
-  "params": {
-    "n_estimators": 100,
-    "min_samples_leaf": 2,
-    "max_features": "sqrt",
-    "max_depth": null,
-    "class_weight": "balanced"
-  },
-  "params_note": "RandomizedSearchCV curta; 3 folds; RMSE",
-  "protocol": "fit no train.csv e avaliação no test.csv oficial; TF-IDF ajustado só no treino",
+  "protocol": "5-fold CV estratificado (shuffle, seed 42) só no treino; refit no treino completo; avaliação única no teste oficial",
+  "scoring": "f1_macro",
   "seed": 42,
-  "n_iter_requested": 1,
-  "n_candidates_evaluated": 1,
-  "sample_n": 5000,
-  "n_train": 5000,
-  "n_test": 1250,
-  "n_features": 28500,
-  "metrics": {
-    "mae": 0.8088,
-    "rmse": 1.2486793023030374,
-    "f1_macro": 0.44575104606456595,
-    "accuracy": 0.4568,
-    "auc": 0.7866666666666667,
-    "auc_scores": 0.8646546666666666
+  "param_grid": {
+    "n_estimators": [
+      100,
+      200,
+      300
+    ],
+    "max_depth": [
+      20,
+      30,
+      40
+    ],
+    "min_samples_split": [
+      2,
+      10,
+      20
+    ],
+    "max_features": [
+      "sqrt"
+    ]
   },
-  "fit_seconds": 8.957,
-  "sklearn_version": "1.8.0",
-  "comparison_with_baseline": null
+  "n_candidates_evaluated": 27,
+  "best_params": {
+    "n_estimators": 300,
+    "min_samples_split": 10,
+    "max_features": "sqrt",
+    "max_depth": 40
+  },
+  "cv_best_score": 0.434006235830505,
+  "cv_metrics": {
+    "fit_seconds": {
+      "mean": 36.228,
+      "std": 1.2048111885270647
+    },
+    "accuracy": {
+      "mean": 0.45444618615278454,
+      "std": 0.006580904177407132
+    },
+    "f1_macro": {
+      "mean": 0.434006235830505,
+      "std": 0.007933713679260025
+    },
+    "mae": {
+      "mean": 0.8513032387958823,
+      "std": 0.009019243446404772
+    },
+    "rmse": {
+      "mean": 1.314753650052401,
+      "std": 0.01326507571564763
+    },
+    "f1_weighted": {
+      "mean": 0.433997589421281,
+      "std": 0.007934365408454217
+    },
+    "precision_macro": {
+      "mean": 0.4415421228746186,
+      "std": 0.008563798428079677
+    },
+    "recall_macro": {
+      "mean": 0.4544617888410093,
+      "std": 0.006583213757054956
+    },
+    "accuracy_adjacent": {
+      "mean": 0.799349005168936,
+      "std": 0.0018514907348958429
+    },
+    "manhattan": {
+      "mean": 7009.8,
+      "std": 74.13298860831121
+    },
+    "euclidean": {
+      "mean": 119.30400428552643,
+      "std": 1.2013333421087444
+    },
+    "manhattan_norm": {
+      "mean": 0.21282580969897058,
+      "std": 0.002254810861601193
+    },
+    "euclidean_norm": {
+      "mean": 0.32868841251310027,
+      "std": 0.0033162689289119073
+    },
+    "auc": {
+      "mean": 0.7770158564944041,
+      "std": 0.0028763320975903105
+    }
+  },
+  "metrics": {
+    "accuracy": 0.44889234356781965,
+    "f1_macro": 0.4267990561962362,
+    "mae": 0.8649436455499417,
+    "rmse": 1.3336652650698335,
+    "f1_weighted": 0.4268275196101103,
+    "precision_macro": 0.4355009482097537,
+    "recall_macro": 0.4488407108093881,
+    "per_class": {
+      "1": {
+        "precision": 0.5094191522762951,
+        "recall": 0.6304031083050025,
+        "f1": 0.5634903407857608,
+        "support": 2059
+      },
+      "2": {
+        "precision": 0.3651295009475679,
+        "recall": 0.28071879553181156,
+        "f1": 0.3174080175727622,
+        "support": 2059
+      },
+      "3": {
+        "precision": 0.37757575757575756,
+        "recall": 0.30272108843537415,
+        "f1": 0.3360302049622438,
+        "support": 2058
+      },
+      "4": {
+        "precision": 0.44698897370653096,
+        "recall": 0.256198347107438,
+        "f1": 0.3257107540173053,
+        "support": 2057
+      },
+      "5": {
+        "precision": 0.47839135654261705,
+        "recall": 0.7741622146673143,
+        "f1": 0.5913559636431089,
+        "support": 2059
+      }
+    },
+    "accuracy_adjacent": 0.797804119704625,
+    "manhattan": 8902.0,
+    "euclidean": 135.29966740535616,
+    "manhattan_norm": 0.21623591138748544,
+    "euclidean_norm": 0.3334163162674583,
+    "auc": 0.7789464185007829
+  },
+  "comparison_with_baseline": {
+    "baseline": "Regressão Logística + TF-IDF (results/metrics/baseline_logreg.json)",
+    "logreg": {
+      "accuracy": 0.4897979012825496,
+      "f1_macro": 0.48618654266607386,
+      "mae": 0.6818888457054022,
+      "rmse": 1.0619190073802816
+    },
+    "random_forest": {
+      "accuracy": 0.44889234356781965,
+      "f1_macro": 0.4267990561962362,
+      "mae": 0.8649436455499417,
+      "rmse": 1.3336652650698335
+    },
+    "delta_rf_minus_logreg": {
+      "accuracy": -0.04090555771472992,
+      "f1_macro": -0.05938748646983766,
+      "mae": 0.18305479984453954,
+      "rmse": 0.27174625768955196
+    }
+  },
+  "sample_n": null,
+  "n_train": 41171,
+  "n_test": 10292,
+  "n_features": 28500,
+  "timing_seconds": {
+    "tfidf_load_s": 8.3,
+    "search_and_refit_s": 2631.14,
+    "folds_fit_total_s": 181.14,
+    "test_predict_s": 0.823,
+    "total_s": 2640.26
+  },
+  "environment": {
+    "colab": true,
+    "n_jobs": -1,
+    "cpu_count": 2,
+    "python": "3.13.18",
+    "sklearn": "1.6.1"
+  },
+  "cv_f1_macro": {
+    "mean": 0.434006235830505,
+    "std": 0.007933713679260025
+  },
+  "test_metrics": {
+    "mae": 0.8649436455499417,
+    "rmse": 1.3336652650698335,
+    "f1_macro": 0.4267990561962362,
+    "accuracy": 0.44889234356781965,
+    "auc": 0.7789464185007829
+  },
+  "classification": {
+    "accuracy": 0.44889234356781965,
+    "f1_macro": 0.4267990561962362,
+    "mae": 0.8649436455499417,
+    "rmse": 1.3336652650698335,
+    "f1_weighted": 0.4268275196101103,
+    "precision_macro": 0.4355009482097537,
+    "recall_macro": 0.4488407108093881,
+    "per_class": {
+      "1": {
+        "precision": 0.5094191522762951,
+        "recall": 0.6304031083050025,
+        "f1": 0.5634903407857608,
+        "support": 2059
+      },
+      "2": {
+        "precision": 0.3651295009475679,
+        "recall": 0.28071879553181156,
+        "f1": 0.3174080175727622,
+        "support": 2059
+      },
+      "3": {
+        "precision": 0.37757575757575756,
+        "recall": 0.30272108843537415,
+        "f1": 0.3360302049622438,
+        "support": 2058
+      },
+      "4": {
+        "precision": 0.44698897370653096,
+        "recall": 0.256198347107438,
+        "f1": 0.3257107540173053,
+        "support": 2057
+      },
+      "5": {
+        "precision": 0.47839135654261705,
+        "recall": 0.7741622146673143,
+        "f1": 0.5913559636431089,
+        "support": 2059
+      }
+    },
+    "accuracy_adjacent": 0.797804119704625,
+    "manhattan": 8902.0,
+    "euclidean": 135.29966740535616,
+    "manhattan_norm": 0.21623591138748544,
+    "euclidean_norm": 0.3334163162674583,
+    "auc": 0.7789464185007829
+  },
+  "folds_mean": {
+    "accuracy": 0.45444618615278454,
+    "f1_macro": 0.434006235830505,
+    "mae": 0.8513032387958823,
+    "rmse": 1.314753650052401,
+    "f1_weighted": 0.433997589421281,
+    "precision_macro": 0.4415421228746186,
+    "recall_macro": 0.4544617888410093,
+    "accuracy_adjacent": 0.799349005168936,
+    "manhattan": 7009.8,
+    "euclidean": 119.30400428552643,
+    "manhattan_norm": 0.21282580969897058,
+    "euclidean_norm": 0.32868841251310027,
+    "auc": 0.7770158564944041
+  },
+  "versions": {
+    "sklearn": "1.6.1"
+  },
+  "comparison_with_article_table3": {
+    "mae": {
+      "artigo_media": 0.9717,
+      "artigo_std": 0.0077,
+      "replica": 0.8649436455499417,
+      "delta_replica_menos_artigo": -0.10675635445005827
+    },
+    "rmse": {
+      "artigo_media": 1.4001,
+      "artigo_std": 0.0087,
+      "replica": 1.3336652650698335,
+      "delta_replica_menos_artigo": -0.06643473493016638
+    },
+    "auc": {
+      "artigo_media": 0.7367,
+      "artigo_std": 0.0051,
+      "replica": 0.7789464185007829,
+      "delta_replica_menos_artigo": 0.04224641850078292
+    }
+  },
+  "comparison_note": "Random Forest TF-IDF (esta tarefa, teste oficial único) vs. Random Forest 58 features da Tabela 3 (média de 5 folds); menor é melhor em MAE/RMSE, maior é melhor em AUC. Features e protocolo diferem: não é comparação direta."
 }

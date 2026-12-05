@@ -52,10 +52,11 @@ A documentação consolidada do projeto está em:
 | Random Forest com as 58 features (RQ1) | Parcial: amostra de 5.000 linhas, 1 candidato | `results/metrics/random_forest_rq1*.json` e `docs/diferencas.md` §6 |
 | XGBoost com as 58 features (RQ1) | Parcial: modo rápido (2.000 linhas) | `results/sample/` e `docs/diferencas.md` §4 |
 | Gradient Boosting com as 58 features (RQ1) | Parcial: modo rápido (2.000 linhas) | `results/sample/` e `docs/diferencas.md` §5 |
-| XGBoost + TF-IDF (Tarefa 18, Colab) | Pendente: notebook pronto, execução no Colab | `notebooks/xgboost_tfidf_colab.ipynb` |
+| XGBoost + TF-IDF (Tarefa 18, Colab) | **Completo**: base completa, 10 candidatos, 5-fold CV, SHAP | `results/metrics/xgboost_tfidf.json` e `notebooks/xgboost_tfidf_colab.ipynb` |
+| Random Forest + TF-IDF (Issue 20, Colab) | **Completo**: base completa, 27 candidatos, 5-fold CV | `results/metrics/random_forest_tfidf.json` e `docs/diferencas.md` §6.6 |
 | PP2, PP3 e PP4 | Pendentes | — |
 
-> **Importante:** apenas o SVM foi executado no protocolo completo do artigo. Os números de Random Forest, XGBoost e Gradient Boosting não são comparáveis à Tabela 3. Veja a consolidação em [`docs/diferencas.md`](docs/diferencas.md), seção 7, e em [`docs/documentacao.md`](docs/documentacao.md), seção 10.
+> **Importante:** apenas o SVM foi executado no protocolo completo do artigo (58 features, RQ1). Os números de Random Forest, XGBoost e Gradient Boosting com as 58 features não são comparáveis à Tabela 3. O Random Forest e o XGBoost também foram executados por completo no protocolo TF-IDF (Issues 20 e 34), que é complementar e não equivale ao protocolo do artigo. Veja a consolidação em [`docs/diferencas.md`](docs/diferencas.md), seção 7, e em [`docs/documentacao.md`](docs/documentacao.md), seção 10.
 
 ## Estrutura do repositório
 
@@ -77,6 +78,7 @@ A documentação consolidada do projeto está em:
 │   ├── auditoria_dados.ipynb
 │   ├── baseline_logreg_colab.ipynb
 │   ├── baseline_logreg_validation_colab.ipynb
+│   ├── random_forest_tfidf_colab.ipynb
 │   └── xgboost_tfidf_colab.ipynb
 ├── results/
 │   ├── figures/                  # Matrizes de confusão (PNG)
@@ -406,6 +408,43 @@ O notebook [`notebooks/xgboost_tfidf_colab.ipynb`](notebooks/xgboost_tfidf_colab
 
 O modelo ajustado (`xgboost_tfidf_best.joblib`) e o artefato SHAP (`shap_xgboost_tfidf_values.joblib`) ficam em `results/models/` para reuso e não são versionados — a última célula do notebook os baixa do Colab junto com os demais artefatos.
 
+## Random Forest com TF-IDF no Colab (Issue 20)
+
+O notebook [`notebooks/random_forest_tfidf_colab.ipynb`](notebooks/random_forest_tfidf_colab.ipynb) treina o Random Forest sobre a matriz TF-IDF da Issue 6 (`ensure_tfidf`, 28.500 colunas, `fit` só no treino). O protocolo é: 5-fold CV estratificado **só no treino** (F1 macro), `RandomizedSearchCV` com seed 42, refit do melhor modelo no treino completo e avaliação **única** no teste oficial. O Colab foi usado apenas como recurso de hardware (decisão da equipe); o notebook também roda localmente.
+
+O grid tem restrições de memória: `n_estimators` ∈ {100, 200, 300}, `max_depth` ∈ {20, 30, 40} (profundidade sempre limitada), `min_samples_split` ∈ {2, 10, 20} e `max_features="sqrt"` fixo, com `n_jobs=-1` na busca. São 3 × 3 × 3 = **27 combinações**, e a execução avaliou as 27 (`n_iter=27`, busca exaustiva). O grid foi definido pela equipe: o artigo não tem grid de Random Forest para TF-IDF (a Tabela 3 usa as 58 features).
+
+Resultado no teste oficial (10.292 linhas; 41.171 de treino; busca de ≈ 44 min no Colab com 2 CPUs). Melhores parâmetros: `n_estimators=300`, `max_depth=40`, `min_samples_split=10`, `max_features="sqrt"`; F1 macro médio no CV ≈ 0,434.
+
+| Métrica | RF + TF-IDF | LR + TF-IDF (`baseline_logreg.json`) | Δ (RF − LR) |
+| --- | ---: | ---: | ---: |
+| Acurácia | 0,4489 | 0,4898 | −0,0409 |
+| F1 macro | 0,4268 | 0,4862 | −0,0594 |
+| MAE (estrelas) | 0,8649 | 0,6819 | +0,1830 |
+| RMSE (estrelas) | 1,3337 | 1,0619 | +0,2718 |
+
+Acurácia adjacente (Acc±1): 0,7978. AUC (predições binárias, 4–5 estrelas positivas): 0,7789.
+
+Comparação com a linha **Random Forest da Tabela 3 do artigo** (58 features, média ± desvio entre 5 folds):
+
+| Métrica | Artigo (Tabela 3) | RF + TF-IDF (teste oficial) | Δ (réplica − artigo) |
+| --- | --- | ---: | ---: |
+| MAE | 0,9717 ± 0,0077 | 0,8649 | −0,1068 |
+| RMSE | 1,4001 ± 0,0087 | 1,3337 | −0,0664 |
+| AUC | 0,7367 ± 0,0051 | 0,7789 | +0,0422 |
+
+Essa comparação **não é direta**: as features (TF-IDF contra 58 features manuais), o protocolo (teste único contra média de 5 folds com o teste dentro da validação cruzada) e o critério da busca (F1 macro contra RMSE) são diferentes. Ela fica no JSON como `comparison_with_article_table3`, com o `comparison_note` explicando as ressalvas. Leitura e limitações em [`docs/diferencas.md`](docs/diferencas.md), seção 6.6.
+
+Saídas:
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `results/metrics/random_forest_tfidf.json` | Protocolo, grid, melhores parâmetros, métricas de CV e do teste (com `per_class`), comparações com a LR e com a Tabela 3, tempos e versões |
+| `results/metrics/random_forest_tfidf_folds.csv` | Métricas e tempo de ajuste de cada fold |
+| `results/figures/confusion_matrix_random_forest_tfidf.png` | Matriz de confusão 5x5 no teste oficial |
+
+Para rodar (Colab ou local), abra o notebook e execute as células em ordem; `SAMPLE_N=2000` faz um teste rápido que grava em `results/sample/` (não versionado). O script `scripts/train_random_forest_tfidf.py` (3 folds, `n_iter=8`) é uma execução curta anterior e **não** é a entrega da Issue 20.
+
 ## Métricas de avaliação
 
 O módulo `src/evaluation/metrics.py` reúne as métricas usadas em todos os modelos. Os rótulos são `0..4` (`encode_rating`); o erro em estrelas usa a escala 1 a 5.
@@ -450,7 +489,7 @@ Cobertura por etapa do pipeline:
 | Random Forest (RQ1) | `test_random_forest.py` |
 | XGBoost (RQ1) | `test_xgboost.py` |
 | Gradient Boosting (RQ1) | `test_gradient_boosting.py` |
-| Notebooks do Colab (baseline e XGBoost TF-IDF) | `test_colab_notebook.py`, `test_colab_validation_notebook.py`, `test_colab_xgboost_notebook.py` |
+| Notebooks do Colab (baseline, XGBoost TF-IDF e Random Forest TF-IDF) | `test_colab_notebook.py`, `test_colab_validation_notebook.py`, `test_colab_xgboost_notebook.py`, `test_random_forest_tfidf_colab.py` |
 
 Observações:
 
