@@ -101,6 +101,8 @@ results/metrics/*
 !results/metrics/xgboost_rq1_classification.json
 !results/metrics/gradient_boosting_rq1_classification.json
 !results/metrics/gradient_boosting_tfidf.json
+!results/metrics/gradient_boosting_tfidf_folds.csv
+!results/figures/confusion_matrix_gradient_boosting_tfidf.png
 
 # Execuções rápidas (--sample-n) nunca são versionadas
 results/sample/
