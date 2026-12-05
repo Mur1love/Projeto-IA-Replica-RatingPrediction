@@ -11,13 +11,13 @@ Este documento registra onde a réplica se afasta do artigo *Rating Prediction i
 | Métricas | MAE, RMSE e AUC | Acurácia, F1 macro, MAE e RMSE no baseline TF-IDF; MAE, RMSE, F1 macro, acurácia e AUC no protocolo do artigo | A AUC está implementada no harness do protocolo do artigo, não no baseline LR. |
 | Representação no SVM (RQ1) | 58 features manuais | SVM com as 58 features (seção 3) e, como comparação complementar, SVM sobre TF-IDF | O SVM com as 58 features é a reprodução do artigo; o SVM com TF-IDF é um experimento próprio. |
 | Random Forest (RQ1) | 58 features, 5 folds, `n_iter=300`, `random_state=None` | Modelo e grid implementados; execução versionada é uma amostra de 5.000 linhas com 1 candidato e `random_state=42` | A execução completa do grid de 19.440 combinações **não** foi feita; os números não são comparáveis à Tabela 3. Seção 6. |
-| Gradient Boosting (RQ1) | Grid de 2160 combinações, `n_iter=300` | Mesmo grid e protocolo; nesta etapa só o **modo rápido** foi executado (`--sample-n 2000`, `n_iter=5`) | Execução completa pendente; números não comparáveis. Seções 5.2 e 5.3. |
+| Gradient Boosting (RQ1) | Grid de 2160 combinações, `n_iter=300` | Mesmo grid e protocolo; nesta etapa só o **modo rápido** foi executado (`--sample-n 2000`, `n_iter=5`) | Execução completa pendente; números não comparáveis. A versão com TF-IDF foi concluída na Issue 21 (seção 5.6). Seções 5.2 e 5.3. |
 | XGBoost (RQ1) | 58 features, 5 folds, `n_iter=300` | Apenas modo rápido (`--sample-n 2000`, `n_iter=20`) | Execução completa interrompida por hardware; números não comparáveis. Seção 4. |
 | Regressão Logística (RQ1) | LR com 58 features (linha da Tabela 3) | LR + **TF-IDF** no baseline; LR com 58 features não executada | A LR da réplica não é a LR do artigo e não deve ser comparada à Tabela 3. Seção 7.5. |
-| TF-IDF × 58 features | Não existe no artigo (TF-IDF é trabalho futuro) | Comparação complementar para SVM (completa), RF (amostra), XGB e GBT (modo rápido) | Experimento próprio; resultados indicativos, sem teste estatístico. Seção 7.3. |
+| TF-IDF × 58 features | Não existe no artigo (TF-IDF é trabalho futuro) | Comparação complementar para SVM (completa), RF e GBT (TF-IDF completo nas Issues 20 e 21; 58 features parcial) e XGB (modo rápido) | Experimento próprio; resultados indicativos, sem teste estatístico. Seção 7.3. |
 | IC de 95% | IC calculado com a linha da média incluída (6 valores, 5 g.l.) | IC calculado só entre os 5 folds (5 valores, 4 g.l.) | O IC publicado é cerca de 24% mais estreito. Seção 3.3. |
 | Duplicatas treino/teste | Não discutidas no artigo | 280 combinações (`categoria`, `text`, `rating`) aparecem nos dois splits (351 ocorrências) | Herdado do split oficial; mantido por fidelidade e pode inflar as métricas. Ver `data/README.md` e seção 7.4. |
-| Status geral da RQ1 | Cinco modelos completos | Apenas o SVM com 58 features foi executado no protocolo completo | As demais linhas são parciais; a RQ1 da réplica está **incompleta**. Seção 7. |
+| Status geral da RQ1 | Cinco modelos completos | Apenas o SVM com 58 features foi executado no protocolo completo do artigo | As demais linhas com 58 features são parciais; a RQ1 da réplica está **incompleta**. RF, XGBoost e GBT foram concluídos só no protocolo TF-IDF, complementar (seções 5.6 e 6.6). Seção 7. |
 
 ## 2. Normalização de texto: com e sem
 
@@ -464,7 +464,7 @@ O CSV de folds (`random_forest_rq1_folds.csv`) mostra `n_train=4000` e `n_test=1
 
 **Tempos da amostra:** busca 0,22 s; avaliação 0,28 s. Não representam o custo do protocolo completo.
 
-**RF + TF-IDF (amostra de 5.000):** `results/metrics/random_forest_tfidf.json` registra MAE 0,8088; RMSE 1,2487; F1 macro 0,4458; acurácia 0,4568; AUC 0,7867; AUC por scores 0,8647; 28.500 features; `n_iter=1`; 8,96 s; scikit-learn 1.8.0; `comparison_with_baseline=null` porque o modo rápido não grava a comparação.
+**RF + TF-IDF (amostra de 5.000):** `results/metrics/random_forest_tfidf.json` registra MAE 0,8088; RMSE 1,2487; F1 macro 0,4458; acurácia 0,4568; AUC 0,7867; AUC por scores 0,8647; 28.500 features; `n_iter=1`; 8,96 s; scikit-learn 1.8.0; `comparison_with_baseline=null` porque o modo rápido não grava a comparação. **Esse artefato foi substituído pela execução completa da seção 6.6.**
 
 ### 6.4 Como reproduzir
 
@@ -482,11 +482,41 @@ python scripts/train_random_forest_tfidf.py --sample-n 2000                     
 - O `param_grid` do JSON não corresponde ao grid do código; trate os números como smoke test, não como protocolo.
 - O TF-IDF remove 1 linha de `text` vazio por split; o RF com 58 features mantém todas.
 
+### 6.6 RF + TF-IDF: execução completa (Issue 20)
+
+`notebooks/random_forest_tfidf_colab.ipynb` executa o Random Forest sobre a matriz TF-IDF da Issue 6 (28.500 colunas, `fit` só no treino), com o protocolo: 5-fold CV estratificado só no treino (F1 macro), `RandomizedSearchCV` (seed 42), refit no treino completo e avaliação única no teste oficial (41.171 → 10.292 linhas). Substitui o artefato de amostra descrito na seção 6.3.
+
+| Item | Valor |
+| --- | --- |
+| Grid | `n_estimators` ∈ {100, 200, 300}; `max_depth` ∈ {20, 30, 40}; `min_samples_split` ∈ {2, 10, 20}; `max_features="sqrt"` (3 × 3 × 3 = 27 combinações) |
+| Candidatos avaliados | 27 (`n_iter=27`: busca exaustiva do grid) |
+| Melhores parâmetros | `n_estimators=300`, `max_depth=40`, `min_samples_split=10`, `max_features="sqrt"` |
+| F1 macro no CV | ≈ 0,434 |
+| Tempo da busca + refit | 2.631 s (≈ 44 min), Colab com 2 CPUs |
+| Ambiente | scikit-learn 1.6.1 (Colab); os demais artefatos usam 1.9.1 |
+
+Métricas no teste oficial: acurácia 0,4489; F1 macro 0,4268; MAE 0,8649; RMSE 1,3337; Acc±1 0,7978; AUC (predições binárias) 0,7789.
+
+**Contra a Regressão Logística + TF-IDF** (`baseline_logreg.json`): o RF fica abaixo em acurácia (−0,0409) e F1 macro (−0,0594) e erra mais em estrelas (MAE +0,1830; RMSE +0,2718).
+
+**Contra a linha Random Forest da Tabela 3** (MAE 0,9717 ± 0,0077; RMSE 1,4001 ± 0,0087; AUC 0,7367 ± 0,0051): MAE −0,1068, RMSE −0,0664 e AUC +0,0422, ou seja, números melhores que os do artigo. **Isso não é reprodução nem superação do artigo.** Diferem a representação (TF-IDF contra 58 features), o protocolo (um teste único contra a média de 5 folds com o teste dentro da validação cruzada), o critério da busca (F1 macro contra RMSE) e o tamanho do grid. O JSON registra a comparação em `comparison_with_article_table3`.
+
+Leitura e limitações:
+
+- Como nos demais modelos, o TF-IDF supera as 58 features em MAE (seção 7.3), mas o RF não supera a Regressão Logística no mesmo TF-IDF. Uma explicação provável, **não testada**, é que florestas de árvores aproveitam mal uma matriz esparsa de 28.500 colunas.
+- **O melhor candidato está no limite do grid** (`n_estimators=300`, `max_depth=40`). Valores maiores podem render um pouco mais; não foram testados.
+- O grid e o número de candidatos foram definidos pela equipe, com restrições de memória (profundidade limitada, `max_features="sqrt"`). O artigo não tem grid de Random Forest para TF-IDF.
+- Uma única semente e um único split, sem teste estatístico. As duplicatas entre treino e teste (seção 7.4) permanecem.
+- O Colab usou scikit-learn 1.6.1 e o restante do projeto usa 1.9.1; pequenas diferenças numéricas são possíveis.
+- O Colab foi usado apenas como recurso de hardware; o notebook roda igualmente em uma máquina local.
+
+Como reproduzir: abrir o notebook (Colab ou local) e executar as células em ordem; `SAMPLE_N=2000` faz um teste rápido e grava em `results/sample/`. Artefatos: `results/metrics/random_forest_tfidf.json`, `results/metrics/random_forest_tfidf_folds.csv` e `results/figures/confusion_matrix_random_forest_tfidf.png`.
+
 ## 7. Consolidação da RQ1, TF-IDF × 58 features e pendências
 
 ### 7.1 Tabela consolidada da RQ1
 
-Média ± desvio-padrão entre os 5 folds. **Apenas o SVM é comparável à Tabela 3.**
+Média ± desvio-padrão entre os 5 folds. **Apenas o SVM é comparável à Tabela 3.** Random Forest, XGBoost e Gradient Boosting têm execução completa só no protocolo TF-IDF, complementar e fora desta tabela (seções 5.6 e 6.6 e README).
 
 | Modelo | Execução | MAE | RMSE | AUC | Acurácia | F1 macro |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -498,7 +528,7 @@ Média ± desvio-padrão entre os 5 folds. **Apenas o SVM é comparável à Tabe
 
 Referência do artigo (Tabela 3): GBT 0,9612 / 1,3727 / 0,7318; LR 1,0149 / 1,4691 / 0,7328; RF 0,9717 / 1,4001 / 0,7367; XGB 0,9499 / 1,3721 / 0,7390; SVM 1,0431 / 1,5085 / 0,7304.
 
-**Conclusão:** o SVM reproduz o artigo; RF, XGB e GBT estão parciais; a LR com 58 features não foi executada. A RQ1 da réplica está incompleta e não permite ranking estatístico.
+**Conclusão:** o SVM reproduz o artigo; RF, XGB e GBT estão parciais; a LR com 58 features não foi executada. A RQ1 da réplica está incompleta e não permite ranking estatístico. As execuções completas de RF, XGBoost e GBT com TF-IDF não mudam isso, porque não usam as 58 features nem o protocolo do artigo.
 
 ### 7.2 Holdout complementar
 
@@ -508,20 +538,20 @@ Referência do artigo (Tabela 3): GBT 0,9612 / 1,3727 / 0,7318; LR 1,0149 / 1,46
 | SVM | 58 features | 41.172 → 10.293 | 1,0476 | 1,5160 | 0,7295 |
 | SVM | TF-IDF | 41.171 → 10.292 | 0,6830 | 1,0596 | 0,8261 |
 | Random Forest | 58 features | 4.034 → 966 | 1,1087 | 1,5407 | 0,7150 |
-| Random Forest | TF-IDF | 5.000 → 1.250 | 0,8088 | 1,2487 | 0,7867 |
+| Random Forest | TF-IDF | 41.171 → 10.292 | 0,8649 | 1,3337 | 0,7789 |
 | XGBoost | 58 features | 1.587 → 413 | 1,0508 | 1,4159 | 0,7518 |
 | XGBoost | TF-IDF | 2.000 → 500 | 0,9420 | 1,3409 | 0,7267 |
 | Gradient Boosting | 58 features | 1.587 → 413 | 1,0726 | 1,4901 | 0,7422 |
 | Gradient Boosting | TF-IDF | 41.171 → 10.292 | 0,7130 | 1,1098 | 0,8119 |
 
-Os holdouts de RF/XGB/GBT são recortes das amostras; apenas LR e SVM usam a base completa. A AUC do baseline LR não foi registrada.
+Os holdouts de RF/XGB/GBT com 58 features são recortes das amostras; LR, SVM, o RF com TF-IDF (Issue 20, seção 6.6) e o GBT com TF-IDF (Issue 21, seção 5.6) usam a base completa. A AUC do baseline LR não foi registrada.
 
 ### 7.3 TF-IDF × 58 features
 
 | Modelo | MAE 58 features | MAE TF-IDF | Δ (TF-IDF − 58) | Status |
 | --- | ---: | ---: | ---: | --- |
 | SVM | 1,0476 | 0,6830 | −0,3646 | Completo, mesmo split oficial |
-| Random Forest | 1,1087 | 0,8088 | −0,2999 | Amostral, treinos diferentes |
+| Random Forest | 1,1087 | 0,8649 | −0,2438 | TF-IDF completo (Issue 20); 58 features amostral, treinos diferentes |
 | XGBoost | 1,0508 | 0,9420 | −0,1088 | Modo rápido, treinos diferentes |
 | Gradient Boosting | 1,0726 | 0,7130 | −0,3596 | TF-IDF completo (Issue 21); 58 features em modo rápido, treinos diferentes |
 
@@ -543,7 +573,7 @@ A linha da Tabela 3 é **Logistic Regression com as 58 features** (MAE 1,0149 ±
 2. Executar XGBoost no protocolo completo (grid de 26.244, `n_iter=300`).
 3. Executar Gradient Boosting no protocolo completo (grid de 2.160, `n_iter` documentado).
 4. Executar a LR com as 58 features para completar a Tabela 3.
-5. Executar as comparações TF-IDF + RF/XGB/GBT na base completa.
+5. Executar as comparações TF-IDF + XGB na base completa (o RF foi concluído na Issue 20, seção 6.6, e o GBT na Issue 21, seção 5.6).
 6. Rodar Friedman/Nemenyi para a PP1.
 7. Executar PP2 (grupos), PP3 (ablation/RFE) e PP4 (por categoria).
 
