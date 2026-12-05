@@ -12,7 +12,7 @@ import sklearn
 from sklearn.base import BaseEstimator
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold, train_test_split
-from sklearn.svm import SVC
+from sklearn.svm import SVC, LinearSVC
 
 from src.models.article_protocol import compute_fold_metrics, diagnostic_scores
 from src.models.svm import ensure_tfidf
@@ -109,6 +109,11 @@ def _build_svm(seed: int) -> BaseEstimator:
     return SVC(random_state=seed)
 
 
+def _build_linear_svc(seed: int) -> BaseEstimator:
+    # max_iter alto: com ~28 mil colunas esparsas o padrão (1000) costuma não convergir.
+    return LinearSVC(random_state=seed, max_iter=10000)
+
+
 def _build_rf(seed: int) -> BaseEstimator:
     return RandomForestClassifier(random_state=seed, n_jobs=1)
 
@@ -127,6 +132,8 @@ def _build_xgb(seed: int) -> BaseEstimator:
 
 # Grids reduzidos para ~28 mil colunas esparsas.
 SVM_GRID = {"kernel": ["linear"], "C": [0.1, 0.3, 1.0, 3.0]}
+# Issue 35: LinearSVC (rápido, minutos) sintoniza só a regularização C, com penalidade L2.
+LINEAR_SVC_GRID = {"C": [0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0], "penalty": ["l2"]}
 RF_GRID = {
     "n_estimators": [100, 200, 300],
     "max_depth": [None, 30],
@@ -159,6 +166,11 @@ MODELS: dict[str, TfidfModelSpec] = {
     "gradient_boosting": TfidfModelSpec("gradient_boosting", _build_gbt, GBT_GRID),
     "xgboost": TfidfModelSpec("xgboost", _build_xgb, XGB_GRID),
 }
+
+
+# O SVM linear da Tarefa 19 não entra em MODELS para não alterar o "svm" (SVC) das
+# tarefas anteriores nem a CLI ``train_tfidf_model``; o notebook usa esta spec direto.
+LINEAR_SVC_SPEC = TfidfModelSpec("linear_svc", _build_linear_svc, LINEAR_SVC_GRID)
 
 
 # --- protocolo --------------------------------------------------------------
