@@ -54,6 +54,7 @@ A documentação consolidada do projeto está em:
 | Gradient Boosting com as 58 features (RQ1) | Parcial: modo rápido (2.000 linhas) | `results/sample/` e `docs/diferencas.md` §5 |
 | XGBoost + TF-IDF (Tarefa 18, Colab) | **Completo**: base completa, 10 candidatos, 5-fold CV, SHAP | `results/metrics/xgboost_tfidf.json` e `notebooks/xgboost_tfidf_colab.ipynb` |
 | Random Forest + TF-IDF (Issue 20, Colab) | **Completo**: base completa, 27 candidatos, 5-fold CV | `results/metrics/random_forest_tfidf.json` e `docs/diferencas.md` §6.6 |
+| SVM (LinearSVC) + TF-IDF (Tarefa 19, Colab) | **Completo**: base completa, 7 valores de `C`, 5-fold CV, SHAP (`LinearExplainer`) | `results/metrics/svm_tfidf.json` e `notebooks/svm_tfidf_colab.ipynb` |
 | PP2, PP3 e PP4 | Pendentes | — |
 
 > **Importante:** apenas o SVM foi executado no protocolo completo do artigo (58 features, RQ1). Os números de Random Forest, XGBoost e Gradient Boosting com as 58 features não são comparáveis à Tabela 3. O Random Forest e o XGBoost também foram executados por completo no protocolo TF-IDF (Issues 20 e 34), que é complementar e não equivale ao protocolo do artigo. Veja a consolidação em [`docs/diferencas.md`](docs/diferencas.md), seção 7, e em [`docs/documentacao.md`](docs/documentacao.md), seção 10.
@@ -301,7 +302,7 @@ Saídas (`<m>` = nome do modelo, `svm`):
 | `results/metrics/<m>_rq1_folds.csv` | Métricas de cada fold |
 | `results/metrics/<m>_rq1_holdout.json` | Treino em `train.csv`, avaliação em `test.csv` |
 | `results/figures/confusion_matrix_<m>.png` | Matriz de confusão agregada (predições fora-da-dobra dos 5 folds) |
-| `results/metrics/svm_tfidf.json` | SVM sobre a matriz TF-IDF (Issue 6) e diferença para a Regressão Logística do baseline |
+| `results/metrics/svm_tfidf_svc.json` | SVM (`SVC` linear, `C=1,0`) sobre a matriz TF-IDF (Issue 6) e diferença para a Regressão Logística do baseline (o `svm_tfidf.json` é do `LinearSVC` da Tarefa 19) |
 
 `scripts/train_svm_tfidf.py` treina o SVM (kernel linear, `C=1.0`, sem busca) sobre o TF-IDF no split oficial treino → teste e registra a diferença contra `baseline_logreg.json`. A comparação só é gravada na base completa. As decisões e diferenças em relação ao artigo estão em [`docs/diferencas.md`](docs/diferencas.md), seção 3.
 
@@ -445,6 +446,32 @@ Saídas:
 
 Para rodar (Colab ou local), abra o notebook e execute as células em ordem; `SAMPLE_N=2000` faz um teste rápido que grava em `results/sample/` (não versionado). O script `scripts/train_random_forest_tfidf.py` (3 folds, `n_iter=8`) é uma execução curta anterior e **não** é a entrega da Issue 20.
 
+## SVM (LinearSVC) com TF-IDF no Colab (Tarefa 19, Issue 35)
+
+O notebook [`notebooks/svm_tfidf_colab.ipynb`](notebooks/svm_tfidf_colab.ipynb) treina o `LinearSVC` sobre a matriz TF-IDF completa com o protocolo padronizado da Tarefa 16: 5-fold CV estratificado no treino (F1-macro), sintonia da regularização `C` com penalidade L2 (`LINEAR_SVC_GRID` em `src/models/tfidf_protocol.py`, 7 valores de 0,01 a 10, busca exaustiva), refit no treino completo e avaliação única no teste oficial. O treino foi executado no **Google Colab** (CPU, scikit-learn 1.6.1; busca + refit em ≈ 156 s); a mesma execução local (scikit-learn 1.9.1, 16 núcleos) levou ≈ 90 s e reproduziu as mesmas métricas. O `LINEAR_SVC_SPEC` não entra em `MODELS`, para não alterar o `svm` (`SVC`) das tarefas anteriores.
+
+Resultado no teste oficial (10.292 linhas), melhor `C=0,1` (CV F1-macro 0,4810 ± 0,0024); Δ = SVM − LR:
+
+| Métrica | SVM linear + TF-IDF | LR + TF-IDF (baseline) | Δ |
+| --- | ---: | ---: | ---: |
+| Acurácia | 0,4868 | 0,4898 | −0,0030 |
+| F1 macro | 0,4760 | 0,4862 | −0,0101 |
+| MAE (estrelas) | 0,7039 | 0,6819 | +0,0221 |
+| RMSE (estrelas) | 1,0987 | 1,0619 | +0,0367 |
+
+Acc±1 = 0,8593 e AUC = 0,8264. A Regressão Logística segue ligeiramente melhor; a diferença é pequena e vem de um único split e uma única semente. Contra a linha SVM da Tabela 3 (58 features: MAE 1,0431; RMSE 1,5085; AUC 0,7304) os números da réplica são melhores, mas **a comparação não é direta** (TF-IDF contra 58 features, teste único contra média de 5 folds, busca por F1 macro contra RMSE); o JSON registra isso em `comparison_note`.
+
+O SHAP usa o `LinearExplainer` sobre o melhor `LinearSVC` já ajustado, em amostra estratificada de 1.000 avaliações do teste e *background* de 500 linhas estratificadas do treino (respeita o limite de RAM do Colab; use `SHAP_SAMPLE_N = 500` se faltar). O código fica em `src/evaluation/shap_linear.py`, e a célula confere a aditividade (soma dos SHAP + valor esperado = `decision_function`). Os termos de maior |SHAP| médio são "nao", "mas", "bom", "otimo" e "porem": negação e contraste pesam tanto quanto os adjetivos de polaridade.
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `results/metrics/svm_tfidf.json` | Protocolo, grid, melhores parâmetros, CV F1-macro, métricas do teste oficial, classificação (Acurácia, F1-macro, Acc±1), comparação com a Regressão Logística e com a Tabela 3 |
+| `results/metrics/svm_tfidf_folds.csv` | Métricas de cada fold do CV (mesmos folds da sintonia) |
+| `results/figures/confusion_matrix_svm_tfidf.png`, `confusion_heatmap_svm_tfidf.png` | Matriz de confusão 5x5 e mapa de calor (valores brutos e % por recall) |
+| `results/figures/shap_svm_tfidf_*.png` | |SHAP| médio global e por classe de estrelas, com termos de `tfidf_vectorizer.joblib` |
+
+O modelo (`svm_tfidf_best.joblib`) e o artefato SHAP compacto (`shap_svm_tfidf_values.joblib`: |SHAP| médio por classe, termos principais e índices das amostras) ficam em `results/models/` e não são versionados. O resultado anterior do `SVC` com `C=1,0` fixo foi preservado em `results/metrics/svm_tfidf_svc.json`, e `scripts/train_svm_tfidf.py` passou a gravar nesse nome.
+
 ## Métricas de avaliação
 
 O módulo `src/evaluation/metrics.py` reúne as métricas usadas em todos os modelos. Os rótulos são `0..4` (`encode_rating`); o erro em estrelas usa a escala 1 a 5.
@@ -489,7 +516,7 @@ Cobertura por etapa do pipeline:
 | Random Forest (RQ1) | `test_random_forest.py` |
 | XGBoost (RQ1) | `test_xgboost.py` |
 | Gradient Boosting (RQ1) | `test_gradient_boosting.py` |
-| Notebooks do Colab (baseline, XGBoost TF-IDF e Random Forest TF-IDF) | `test_colab_notebook.py`, `test_colab_validation_notebook.py`, `test_colab_xgboost_notebook.py`, `test_random_forest_tfidf_colab.py` |
+| Notebooks do Colab (baseline, XGBoost TF-IDF e Random Forest TF-IDF) | `test_colab_notebook.py`, `test_colab_validation_notebook.py`, `test_colab_xgboost_notebook.py`, `test_colab_svm_notebook.py`, `test_random_forest_tfidf_colab.py` |
 
 Observações:
 
