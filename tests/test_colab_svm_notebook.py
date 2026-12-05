@@ -85,3 +85,17 @@ def test_celula_de_configuracao_define_os_padroes_da_issue():
     assert ns["N_ITER"] == len(ns["LINEAR_SVC_GRID"]["C"]) * len(ns["LINEAR_SVC_GRID"]["penalty"])
     assert ns["RUN_FULL"] in (0, 1)
     assert ns["SHAP_SAMPLE_N"] >= ns["SHAP_BACKGROUND_N"] > 0
+
+
+def test_celulas_1_e_2_funcionam_com_cwd_em_notebooks(monkeypatch):
+    """VS Code/Jupyter executam com cwd = notebooks/: a célula 1 deve voltar para a raiz do repo."""
+    import os
+
+    raiz = Path(__file__).resolve().parents[1]
+    nb = _notebook()
+    monkeypatch.chdir(raiz / "notebooks")
+    ns: dict = {}
+    exec(compile("".join(nb["cells"][1]["source"]), "<celula-1>", "exec"), ns)
+    assert Path(os.getcwd()).resolve() == raiz
+    assert str(raiz) in __import__("sys").path
+    assert (Path("src") / "models" / "tfidf_protocol.py").is_file()
