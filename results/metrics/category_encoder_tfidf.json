@@ -1,0 +1,71 @@
+{
+  "experiment": "Comparação de encoders da variável categoria combinada à matriz TF-IDF",
+  "status": "pending_execution",
+  "reason": "Os arquivos data/raw/train.csv, data/raw/test.csv e os artefatos TF-IDF/labels em data/processed não estavam incluídos no pacote recebido.",
+  "warning": "Nenhuma métrica foi inventada. Execute o experimento com os dados reais para preencher os resultados.",
+  "protocol": {
+    "model": "LinearSVC",
+    "cross_validation": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+    "scoring": "f1_macro",
+    "refit": true,
+    "official_test_evaluation": true,
+    "encoders": [
+      "tfidf",
+      "onehot",
+      "ordinal",
+      "target"
+    ],
+    "target_encoder_leakage_control": "fit_transform somente no treino de cada fold; transform na validação/teste",
+    "ordinal_scaling": "StandardScaler ajustado somente no treino de cada fold"
+  },
+  "results": [
+    {
+      "encoder": "tfidf",
+      "status": "pending_execution",
+      "cv_f1_macro": null,
+      "test_metrics": {
+        "accuracy": null,
+        "f1_macro": null,
+        "f1_weighted": null,
+        "Acc±1": null
+      },
+      "best_params": null
+    },
+    {
+      "encoder": "onehot",
+      "status": "pending_execution",
+      "cv_f1_macro": null,
+      "test_metrics": {
+        "accuracy": null,
+        "f1_macro": null,
+        "f1_weighted": null,
+        "Acc±1": null
+      },
+      "best_params": null
+    },
+    {
+      "encoder": "ordinal",
+      "status": "pending_execution",
+      "cv_f1_macro": null,
+      "test_metrics": {
+        "accuracy": null,
+        "f1_macro": null,
+        "f1_weighted": null,
+        "Acc±1": null
+      },
+      "best_params": null
+    },
+    {
+      "encoder": "target",
+      "status": "pending_execution",
+      "cv_f1_macro": null,
+      "test_metrics": {
+        "accuracy": null,
+        "f1_macro": null,
+        "f1_weighted": null,
+        "Acc±1": null
+      },
+      "best_params": null
+    }
+  ]
+}

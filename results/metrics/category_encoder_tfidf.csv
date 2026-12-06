@@ -1,0 +1,5 @@
+encoder,cv_f1_macro,accuracy,f1_macro,f1_weighted,Acc±1,best_C,status
+tfidf,,,,,,,pending_execution
+onehot,,,,,,,pending_execution
+ordinal,,,,,,,pending_execution
+target,,,,,,,pending_execution
