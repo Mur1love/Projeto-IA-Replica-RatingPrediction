@@ -1,27 +1,103 @@
 {
   "model": "svm",
-  "features": "tfidf (Issue 6)",
-  "params": {
-    "kernel": "linear",
-    "C": 1.0
+  "estimator": "LinearSVC",
+  "features": "tfidf",
+  "protocol": {
+    "search": "RandomizedSearchCV (n_iter = tamanho do grid: busca exaustiva)",
+    "scoring": "f1_macro",
+    "cv": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+    "cv_stratified_by": "rating (label 0..4), somente no treino",
+    "refit": "melhor modelo reajustado no treino completo",
+    "evaluation": "teste oficial (tfidf_test.npz), uma única vez",
+    "n_iter_requested": 7,
+    "n_candidates_evaluated": 7,
+    "seed": 42,
+    "n_jobs": -1,
+    "environment": "colab"
   },
-  "params_note": "fixos, sem busca de hiperparâmetros",
-  "protocol": "treino em train.csv, avaliação em test.csv (sem validação cruzada)",
-  "seed": 42,
-  "sample_n": null,
-  "n_train": 41171,
-  "n_test": 10292,
-  "n_features": 28500,
-  "metrics": {
-    "mae": 0.6829576369996113,
-    "rmse": 1.0595832544657309,
-    "f1_macro": 0.48487111968273283,
-    "accuracy": 0.4884376214535562,
-    "auc": 0.8261060715922195,
-    "auc_scores": 0.9073583020828613
+  "data": {
+    "n_train": 41171,
+    "n_test": 10292,
+    "n_features": 28500,
+    "sample_n": null
   },
-  "fit_seconds": 603.646,
-  "sklearn_version": "1.9.1",
+  "param_grid": {
+    "C": [
+      0.01,
+      0.03,
+      0.1,
+      0.3,
+      1.0,
+      3.0,
+      10.0
+    ],
+    "penalty": [
+      "l2"
+    ]
+  },
+  "best_params": {
+    "penalty": "l2",
+    "C": 0.1
+  },
+  "cv_f1_macro": {
+    "mean": 0.4809991157315111,
+    "std": 0.002353493419219388
+  },
+  "test_metrics": {
+    "mae": 0.7039448115040808,
+    "rmse": 1.098660103281165,
+    "f1_macro": 0.4760435614350322,
+    "accuracy": 0.48678585308977845,
+    "auc": 0.8263934783758063,
+    "auc_scores": 0.9067733785316495
+  },
+  "classification": {
+    "accuracy": 0.48678585308977845,
+    "f1_macro": 0.4760435614350322,
+    "mae": 0.7039448115040808,
+    "rmse": 1.098660103281165,
+    "f1_weighted": 0.4760692471388864,
+    "precision_macro": 0.472555595361919,
+    "recall_macro": 0.4867482046629691,
+    "per_class": {
+      "1": {
+        "precision": 0.5400895400895401,
+        "recall": 0.644487615347256,
+        "f1": 0.587688219663419,
+        "support": 2059
+      },
+      "2": {
+        "precision": 0.3853161843515541,
+        "recall": 0.34919864011656143,
+        "f1": 0.36636942675159234,
+        "support": 2059
+      },
+      "3": {
+        "precision": 0.38438967136150237,
+        "recall": 0.3182701652089407,
+        "f1": 0.34821903242955876,
+        "support": 2058
+      },
+      "4": {
+        "precision": 0.44368210405946257,
+        "recall": 0.3772484200291687,
+        "f1": 0.4077771939043615,
+        "support": 2057
+      },
+      "5": {
+        "precision": 0.6093004769475358,
+        "recall": 0.7445361826129189,
+        "f1": 0.6701639344262295,
+        "support": 2059
+      }
+    },
+    "accuracy_adjacent": 0.8593082005441119,
+    "manhattan": 7245.0,
+    "euclidean": 111.45851246091524,
+    "manhattan_norm": 0.1759862028760202,
+    "euclidean_norm": 0.27466502582029123,
+    "auc": 0.8263934783758063
+  },
   "comparison_with_baseline": {
     "baseline": "Regressão Logística + TF-IDF (results/metrics/baseline_logreg.json)",
     "logreg": {
@@ -30,17 +106,53 @@
       "mae": 0.6818888457054022,
       "rmse": 1.0619190073802816
     },
-    "svm": {
-      "accuracy": 0.4884376214535562,
-      "f1_macro": 0.48487111968273283,
-      "mae": 0.6829576369996113,
-      "rmse": 1.0595832544657309
+    "svm_linear": {
+      "accuracy": 0.48678585308977845,
+      "f1_macro": 0.4760435614350322,
+      "mae": 0.7039448115040808,
+      "rmse": 1.098660103281165
     },
     "delta_svm_minus_logreg": {
-      "accuracy": -0.0013602798289933937,
-      "f1_macro": -0.0013154229833410302,
-      "mae": 0.001068791294209115,
-      "rmse": -0.0023357529145506817
+      "accuracy": -0.003012048192771122,
+      "f1_macro": -0.010142981231041681,
+      "mae": 0.022055965798678634,
+      "rmse": 0.03674109590088337
     }
+  },
+  "comparison_with_article_table3": {
+    "mae": {
+      "artigo_media": 1.0431,
+      "artigo_std": 0.007,
+      "replica": 0.7039448115040808,
+      "delta_replica_menos_artigo": -0.3391551884959191
+    },
+    "rmse": {
+      "artigo_media": 1.5085,
+      "artigo_std": 0.0118,
+      "replica": 1.098660103281165,
+      "delta_replica_menos_artigo": -0.40983989671883503
+    },
+    "auc": {
+      "artigo_media": 0.7304,
+      "artigo_std": 0.0046,
+      "replica": 0.8263934783758063,
+      "delta_replica_menos_artigo": 0.0959934783758063
+    }
+  },
+  "comparison_note": "SVM linear TF-IDF (esta tarefa) vs. SVM 58 features da Tabela 3 (menor é melhor em MAE/RMSE; maior é melhor em AUC). Features e protocolo diferem: não é comparação direta.",
+  "folds_mean": {
+    "mae": 0.699788877223425,
+    "rmse": 1.0979285562385468,
+    "f1_macro": 0.48099599027818984,
+    "accuracy": 0.4921425386969692,
+    "auc": 0.8244911861011236,
+    "auc_scores": 0.9021593316454103
+  },
+  "versions": {
+    "sklearn": "1.6.1"
+  },
+  "timing_seconds": {
+    "search_and_refit": 155.579,
+    "evaluation": 0.004
   }
 }

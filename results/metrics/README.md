@@ -61,7 +61,7 @@ critério, seed 42. Detalhes e diferenças em [`docs/diferencas.md`](../../docs/
 Artefatos versionados: `svm_rq1.json` (média, desvio-padrão e IC 95% entre os folds, melhores
 parâmetros e comparação com a Tabela 3 do artigo), `svm_rq1_folds.csv` (métricas por fold),
 `svm_rq1_holdout.json` (treino em `train.csv`, avaliação em `test.csv`),
-`../figures/confusion_matrix_svm.png` (predições fora-da-dobra dos 5 folds) e `svm_tfidf.json`
+`../figures/confusion_matrix_svm.png` (predições fora-da-dobra dos 5 folds) e `svm_tfidf_svc.json`
 (`python scripts/train_svm_tfidf.py`: SVM sobre TF-IDF e diferença para `baseline_logreg.json`).
 
 Leitura das métricas: `auc` é a AUC do artigo (classes 4–5 estrelas positivas, a partir de predições

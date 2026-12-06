@@ -163,7 +163,7 @@ O IC publicado só é reproduzido incluindo a média como sexto valor com 5 grau
 
 `scripts/train_svm_tfidf.py` treina o SVM sobre a matriz TF-IDF da Issue 6 (mesmo vetorizador, mesmo split oficial treino → teste do baseline). Os hiperparâmetros são **fixos e sem busca** (`kernel="linear"`, `C=1.0`), não ajustados no teste. Resultado no teste oficial (10.292 linhas); Δ = SVM − LR:
 
-| Métrica | LR + TF-IDF (`baseline_logreg.json`) | SVM + TF-IDF (`svm_tfidf.json`) | Δ (SVM − LR) |
+| Métrica | LR + TF-IDF (`baseline_logreg.json`) | SVM + TF-IDF (`svm_tfidf_svc.json`) | Δ (SVM − LR) |
 | --- | ---: | ---: | ---: |
 | Acurácia | 0,4898 | 0,4884 | −0,0014 |
 | F1 macro | 0,4862 | 0,4849 | −0,0013 |
@@ -173,6 +173,8 @@ O IC publicado só é reproduzido incluindo a média como sexto valor com 5 grau
 O SVM (kernel linear, `C=1.0`) ficou **praticamente empatado** com a Regressão Logística: a maior diferença em módulo é 0,0023, e o sinal muda conforme a métrica (a LR é um pouco melhor em acurácia, F1 e MAE; o SVM, em RMSE). Diferenças desse tamanho são da mesma ordem da variação de ≈0,001 entre execuções do mesmo código em ambientes diferentes (seção 2.4), e não foi feito bootstrap, então **não há evidência de que um dos classificadores seja melhor** sobre este TF-IDF. O treino do SVM levou ≈10 min em 1 CPU. A AUC do SVM (predições binárias) foi 0,8261; o baseline LR não a registra.
 
 Limitações: um único split e uma única configuração do SVM (sem busca de `C`); diferenças pequenas devem ser lidas com a ressalva da seção 2.4, de que a mesma configuração varia na ordem de 0,001 entre ambientes. Esta comparação **não** mede o efeito das 58 features, e sim de trocar o classificador mantendo o TF-IDF; para 58 features contra TF-IDF, veja a seção 3.5.
+
+**Atualização (Tarefa 19, Issue 35):** a busca de `C` que faltava foi feita no Colab com o `LinearSVC` (`notebooks/svm_tfidf_colab.ipynb`, resultado em `svm_tfidf.json`, scikit-learn 1.6.1; a execução local com 1.9.1 deu as mesmas métricas): melhor `C=0,1`, acurácia 0,4868, F1 macro 0,4760, MAE 0,7039, RMSE 1,0987, ainda ligeiramente abaixo da LR. Os números desta seção (`svm_tfidf_svc.json`) são do `SVC` com `C=1,0` fixo e permanecem como registro histórico; o `LinearSVC` é outro estimador (perda *squared hinge*, intercepto regularizado), então as duas linhas não são intercambiáveis.
 
 ### 3.5 Resultado do protocolo completo com as 58 features
 

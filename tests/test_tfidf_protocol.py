@@ -172,3 +172,32 @@ def test_cli_sem_artefatos_falha_com_mensagem(tmp_path):
         cli.main(["--model", "svm", "--processed-dir", str(tmp_path / "vazio"),
                   "--train", str(tmp_path / "x.csv"), "--test", str(tmp_path / "y.csv")])
  
+
+
+def test_grid_linear_svc_busca_c_com_regularizacao_l2():
+    """Issue 35: LinearSVC sintoniza C (escala logarítmica) com penalidade L2 fixa."""
+    assert set(tp.LINEAR_SVC_GRID) == {"C", "penalty"}
+    assert tp.LINEAR_SVC_GRID["penalty"] == ["l2"]
+    c = tp.LINEAR_SVC_GRID["C"]
+    assert len(c) >= 5 and c == sorted(c) and min(c) < 0.1 < max(c)
+
+
+def test_spec_linear_svc_usa_linearsvc_reprodutivel():
+    from sklearn.svm import LinearSVC
+
+    est = tp.LINEAR_SVC_SPEC.build_estimator(7)
+    assert isinstance(est, LinearSVC)
+    assert est.random_state == 7 and est.max_iter >= 5000  # evita ConvergenceWarning em texto esparso
+    assert tp.LINEAR_SVC_SPEC.param_distributions is tp.LINEAR_SVC_GRID
+    assert "linear_svc" not in tp.MODELS  # o "svm" (SVC) das tarefas anteriores segue intacto
+
+
+def test_protocolo_completo_com_linear_svc(processed):
+    data = tp.load_tfidf_data(processed)
+    n_iter = len(tp.LINEAR_SVC_GRID["C"])  # grid pequeno: busca exaustiva
+    r = tp.run_tfidf_protocol(tp.LINEAR_SVC_SPEC, data, n_iter=n_iter, n_jobs=1)
+    assert r["model"] == "linear_svc"
+    assert r["protocol"]["n_candidates_evaluated"] == n_iter
+    assert r["best_params"]["penalty"] == "l2"
+    assert r["test_metrics"]["f1_macro"] > 0.4
+    assert r["test_metrics"]["auc_scores"] > 0.5  # decision_function alimenta o AUC por scores
