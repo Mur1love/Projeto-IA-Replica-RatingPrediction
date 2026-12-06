@@ -1,71 +1,258 @@
-{
-  "experiment": "Comparação de encoders da variável categoria combinada à matriz TF-IDF",
-  "status": "pending_execution",
-  "reason": "Os arquivos data/raw/train.csv, data/raw/test.csv e os artefatos TF-IDF/labels em data/processed não estavam incluídos no pacote recebido.",
-  "warning": "Nenhuma métrica foi inventada. Execute o experimento com os dados reais para preencher os resultados.",
-  "protocol": {
+[
+  {
+    "encoder": "tfidf",
     "model": "LinearSVC",
-    "cross_validation": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
-    "scoring": "f1_macro",
-    "refit": true,
-    "official_test_evaluation": true,
-    "encoders": [
-      "tfidf",
-      "onehot",
-      "ordinal",
-      "target"
-    ],
-    "target_encoder_leakage_control": "fit_transform somente no treino de cada fold; transform na validação/teste",
-    "ordinal_scaling": "StandardScaler ajustado somente no treino de cada fold"
+    "best_params": {
+      "C": 0.1,
+      "penalty": "l2"
+    },
+    "cv_f1_macro": {
+      "mean": 0.4809732035255623,
+      "std": 0.002583816086323228
+    },
+    "cv_candidates": {
+      "0.01": {
+        "mean": 0.4633854026217558,
+        "std": 0.003690177378799408
+      },
+      "0.03": {
+        "mean": 0.47679181196817727,
+        "std": 0.0036095528680312157
+      },
+      "0.1": {
+        "mean": 0.4809732035255623,
+        "std": 0.002583816086323228
+      },
+      "0.3": {
+        "mean": 0.4726780367766442,
+        "std": 0.0030035002148932504
+      },
+      "1.0": {
+        "mean": 0.4547602805250469,
+        "std": 0.0024856035544200037
+      },
+      "3.0": {
+        "mean": 0.4358797673834222,
+        "std": 0.0017127423861799736
+      },
+      "10.0": {
+        "mean": 0.41520270113188973,
+        "std": 0.0015891730325607305
+      }
+    },
+    "test_metrics": {
+      "accuracy": 0.48678585308977845,
+      "f1_macro": 0.4760435614350322,
+      "f1_weighted": 0.4760692471388864,
+      "Acc±1": 0.8593082005441119
+    },
+    "data": {
+      "n_train": 41171,
+      "n_test": 10292,
+      "tfidf_features": 28500,
+      "total_features": 28500
+    },
+    "protocol": {
+      "cv": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+      "scoring": "f1_macro",
+      "refit": "LinearSVC reajustado no treino completo",
+      "test": "holdout oficial; uma única avaliação",
+      "target_encoder": "fit_transform apenas no treino de cada fold; transform na validação/teste",
+      "ordinal_scaling": "StandardScaler ajustado apenas no treino de cada fold"
+    },
+    "elapsed_seconds": 140.418,
+    "sklearn_version": "1.9.1"
   },
-  "results": [
-    {
-      "encoder": "tfidf",
-      "status": "pending_execution",
-      "cv_f1_macro": null,
-      "test_metrics": {
-        "accuracy": null,
-        "f1_macro": null,
-        "f1_weighted": null,
-        "Acc±1": null
-      },
-      "best_params": null
+  {
+    "encoder": "onehot",
+    "model": "LinearSVC",
+    "best_params": {
+      "C": 0.1,
+      "penalty": "l2"
     },
-    {
-      "encoder": "onehot",
-      "status": "pending_execution",
-      "cv_f1_macro": null,
-      "test_metrics": {
-        "accuracy": null,
-        "f1_macro": null,
-        "f1_weighted": null,
-        "Acc±1": null
-      },
-      "best_params": null
+    "cv_f1_macro": {
+      "mean": 0.48186378252532486,
+      "std": 0.0033377091444954294
     },
-    {
-      "encoder": "ordinal",
-      "status": "pending_execution",
-      "cv_f1_macro": null,
-      "test_metrics": {
-        "accuracy": null,
-        "f1_macro": null,
-        "f1_weighted": null,
-        "Acc±1": null
+    "cv_candidates": {
+      "0.01": {
+        "mean": 0.4623452432626549,
+        "std": 0.004154184611009199
       },
-      "best_params": null
+      "0.03": {
+        "mean": 0.4774594353431487,
+        "std": 0.003405417971674002
+      },
+      "0.1": {
+        "mean": 0.48186378252532486,
+        "std": 0.0033377091444954294
+      },
+      "0.3": {
+        "mean": 0.4720606047983689,
+        "std": 0.0027752284819062014
+      },
+      "1.0": {
+        "mean": 0.45463136434343526,
+        "std": 0.003487670303741251
+      },
+      "3.0": {
+        "mean": 0.43641577065812187,
+        "std": 0.0019311337180029108
+      },
+      "10.0": {
+        "mean": 0.41650563955671116,
+        "std": 0.001591857645668128
+      }
     },
-    {
-      "encoder": "target",
-      "status": "pending_execution",
-      "cv_f1_macro": null,
-      "test_metrics": {
-        "accuracy": null,
-        "f1_macro": null,
-        "f1_weighted": null,
-        "Acc±1": null
+    "test_metrics": {
+      "accuracy": 0.48824329576369996,
+      "f1_macro": 0.4777479740184719,
+      "f1_weighted": 0.47777380974515454,
+      "Acc±1": 0.8591138748542557
+    },
+    "data": {
+      "n_train": 41171,
+      "n_test": 10292,
+      "tfidf_features": 28500,
+      "total_features": 28510
+    },
+    "protocol": {
+      "cv": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+      "scoring": "f1_macro",
+      "refit": "LinearSVC reajustado no treino completo",
+      "test": "holdout oficial; uma única avaliação",
+      "target_encoder": "fit_transform apenas no treino de cada fold; transform na validação/teste",
+      "ordinal_scaling": "StandardScaler ajustado apenas no treino de cada fold"
+    },
+    "elapsed_seconds": 305.555,
+    "sklearn_version": "1.9.1"
+  },
+  {
+    "encoder": "ordinal",
+    "model": "LinearSVC",
+    "best_params": {
+      "C": 0.1,
+      "penalty": "l2"
+    },
+    "cv_f1_macro": {
+      "mean": 0.48085539936162824,
+      "std": 0.0030603827697525503
+    },
+    "cv_candidates": {
+      "0.01": {
+        "mean": 0.4632415480579043,
+        "std": 0.0037604508442264893
       },
-      "best_params": null
-    }
-  ]
-}
+      "0.03": {
+        "mean": 0.476222731838121,
+        "std": 0.0034107294444498545
+      },
+      "0.1": {
+        "mean": 0.48085539936162824,
+        "std": 0.0030603827697525503
+      },
+      "0.3": {
+        "mean": 0.4729738543765835,
+        "std": 0.00298478314838437
+      },
+      "1.0": {
+        "mean": 0.45425731356244736,
+        "std": 0.002214557385729034
+      },
+      "3.0": {
+        "mean": 0.4359991013658006,
+        "std": 0.0018462119493162044
+      },
+      "10.0": {
+        "mean": 0.4157008028885949,
+        "std": 0.0018939951906593168
+      }
+    },
+    "test_metrics": {
+      "accuracy": 0.48639720171006606,
+      "f1_macro": 0.4756563960007519,
+      "f1_weighted": 0.47568206489516934,
+      "Acc±1": 0.8586280606296153
+    },
+    "data": {
+      "n_train": 41171,
+      "n_test": 10292,
+      "tfidf_features": 28500,
+      "total_features": 28501
+    },
+    "protocol": {
+      "cv": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+      "scoring": "f1_macro",
+      "refit": "LinearSVC reajustado no treino completo",
+      "test": "holdout oficial; uma única avaliação",
+      "target_encoder": "fit_transform apenas no treino de cada fold; transform na validação/teste",
+      "ordinal_scaling": "StandardScaler ajustado apenas no treino de cada fold"
+    },
+    "elapsed_seconds": 129.041,
+    "sklearn_version": "1.9.1"
+  },
+  {
+    "encoder": "target",
+    "model": "LinearSVC",
+    "best_params": {
+      "C": 0.1,
+      "penalty": "l2"
+    },
+    "cv_f1_macro": {
+      "mean": 0.48119285548717156,
+      "std": 0.0028426729603859783
+    },
+    "cv_candidates": {
+      "0.01": {
+        "mean": 0.4634866891027712,
+        "std": 0.003671158282183973
+      },
+      "0.03": {
+        "mean": 0.4767340118418996,
+        "std": 0.003635542120682052
+      },
+      "0.1": {
+        "mean": 0.48119285548717156,
+        "std": 0.0028426729603859783
+      },
+      "0.3": {
+        "mean": 0.47274239154890896,
+        "std": 0.002935466381209208
+      },
+      "1.0": {
+        "mean": 0.45418890412293045,
+        "std": 0.0026606869435421504
+      },
+      "3.0": {
+        "mean": 0.4354056504653367,
+        "std": 0.002244013511046862
+      },
+      "10.0": {
+        "mean": 0.4151165939706704,
+        "std": 0.002113470732448521
+      }
+    },
+    "test_metrics": {
+      "accuracy": 0.48668869024485034,
+      "f1_macro": 0.47594443881091575,
+      "f1_weighted": 0.47597013829428514,
+      "Acc±1": 0.8594053633890401
+    },
+    "data": {
+      "n_train": 41171,
+      "n_test": 10292,
+      "tfidf_features": 28500,
+      "total_features": 28505
+    },
+    "protocol": {
+      "cv": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+      "scoring": "f1_macro",
+      "refit": "LinearSVC reajustado no treino completo",
+      "test": "holdout oficial; uma única avaliação",
+      "target_encoder": "fit_transform apenas no treino de cada fold; transform na validação/teste",
+      "ordinal_scaling": "StandardScaler ajustado apenas no treino de cada fold"
+    },
+    "elapsed_seconds": 137.474,
+    "sklearn_version": "1.9.1"
+  }
+]

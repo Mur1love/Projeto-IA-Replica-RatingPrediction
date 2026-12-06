@@ -1,3 +1,67 @@
+"""Experimento complementar (Issue #41 / Tarefa 23): encoders da ``categoria``.
+
+O protocolo fiel ao artigo mantém a variável categórica ``categoria`` fora de
+``X``; aqui avaliamos o efeito de combiná-la à matriz TF-IDF com diferentes
+encoders: OneHotEncoder, OrdinalEncoder e TargetEncoder (este último com
+cross-fitting interno por fold para evitar data leakage). O TF-IDF puro segue
+como baseline comparável: mesmo modelo (LinearSVC), mesmo grid e mesmo CV da
+Tarefa 16 (`src.models.tfidf_protocol`).
+
+Uso: python -m src.models.category_encoders_tfidf [--train CSV] [--test CSV]
+     [--processed-dir DIR] [--output-dir DIR]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+import scipy.sparse as sp
+import sklearn
+from sklearn.metrics import accuracy_score, f1_score
+from sklearn.model_selection import StratifiedKFold
+from sklearn.preprocessing import (
+    OneHotEncoder,
+    OrdinalEncoder,
+    StandardScaler,
+    TargetEncoder,
+)
+from sklearn.svm import LinearSVC
+
+from src.models.tfidf_protocol import LINEAR_SVC_GRID, load_tfidf_data
+from src.preprocessing.embedding import (
+    STATS_FILE,
+    TEST_MATRIX_FILE,
+    TEXT_COL,
+    TRAIN_MATRIX_FILE,
+    load_matrix,
+)
+from src.preprocessing.normalization import normalize_dataframe
+
+CATEGORY_COL = "categoria"
+# Ordem fixa de comparação: "tfidf" primeiro (baseline sem a categórica).
+ENCODERS = ("tfidf", "onehot", "ordinal", "target")
+
+
+def _encoder(name: str):
+    """Cria o encoder pelo nome; desconhecidos são rejeitados cedo."""
+    if name == "onehot":
+        # handle_unknown="ignore": categorias inéditas no teste viram vetor nulo.
+        # sparse_output=False: poucas colunas (<= 10 categorias), resultado denso
+        # é pequeno e volta a CSR em `_fit_encode`.
+        return OneHotEncoder(handle_unknown="ignore", sparse_output=False)
+    if name == "ordinal":
+        # Categorias inéditas viram -1; a padronização vem depois, no `_fit_encode`.
+        return OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1)
+    if name == "target":
+        return TargetEncoder()
+    raise ValueError(f"encoder desconhecido: {name!r}; esperado um de {ENCODERS[1:]}")
+
 
 def _fit_encode(name: str, cat_train: np.ndarray, y_train: np.ndarray,
                 cat_valid: np.ndarray | None = None):
@@ -11,7 +75,7 @@ def _fit_encode(name: str, cat_train: np.ndarray, y_train: np.ndarray,
         # a própria observação ao produzir as features do treino.
         z_train = enc.fit_transform(train_2d, y_train)
     else:
-        z_train = enc.fit_transform(train_2d, y_train)
+        z_train = enc.fit_transform(train_2d)  # y é ignorado por onehot/ordinal
     if name == "ordinal":
         # Codifica primeiro (incluindo categorias inéditas como -1) e só então
         # padroniza com estatísticas do treino do fold.
@@ -75,13 +139,47 @@ def evaluate_encoder(name: str, x_train: sp.csr_matrix, y_train: np.ndarray,
         "data": {"n_train": int(len(y_train)), "n_test": int(len(y_test)),
                  "tfidf_features": int(x_train.shape[1]),
                  "total_features": int(xtr.shape[1])},
-        "protocol": {"cv": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+        "protocol": {"cv": f"StratifiedKFold(n_splits=5, shuffle=True, random_state={seed})",
                      "scoring": "f1_macro", "refit": "LinearSVC reajustado no treino completo",
                      "test": "holdout oficial; uma única avaliação",
                      "target_encoder": "fit_transform apenas no treino de cada fold; transform na validação/teste",
                      "ordinal_scaling": "StandardScaler ajustado apenas no treino de cada fold"},
         "elapsed_seconds": round(elapsed, 3), "sklearn_version": sklearn.__version__,
     }
+
+
+def load_aligned_categories(train_csv: str | Path, test_csv: str | Path,
+                            processed_dir: str | Path) -> tuple[np.ndarray, np.ndarray]:
+    """Extrai ``categoria`` alinhada linha a linha com as matrizes TF-IDF.
+
+    Reaplica exatamente o mesmo descarte de textos vazios usado na geração dos
+    artefatos (mesma chamada de `normalize_dataframe` de
+    `src/preprocessing/embedding.py`, com os kwargs registrados em
+    ``tfidf_stats.json``) e valida o total de linhas contra as próprias
+    matrizes, interrompendo em caso de desalinhamento.
+    """
+    pasta = Path(processed_dir)
+    stats_path = pasta / STATS_FILE
+    normalize_kwargs: dict[str, Any] = {}
+    if stats_path.is_file():
+        normalize_kwargs = json.loads(stats_path.read_text(encoding="utf-8")).get("normalization", {})
+
+    def _extract(csv: str | Path) -> np.ndarray:
+        bruto = pd.read_csv(csv, usecols=[TEXT_COL, CATEGORY_COL])
+        df = normalize_dataframe(bruto, TEXT_COL, empty="drop", **normalize_kwargs)
+        return df[CATEGORY_COL].to_numpy()
+
+    cat_train, cat_test = _extract(train_csv), _extract(test_csv)
+    n_train = load_matrix(pasta / TRAIN_MATRIX_FILE).shape[0]
+    n_test = load_matrix(pasta / TEST_MATRIX_FILE).shape[0]
+    if len(cat_train) != n_train or len(cat_test) != n_test:
+        raise ValueError(
+            "desalinhamento entre categorias e matrizes TF-IDF: "
+            f"treino tem {len(cat_train)} categorias para {n_train} linhas; "
+            f"teste tem {len(cat_test)} para {n_test}. "
+            "Verifique o descarte de textos vazios e os artefatos de TF-IDF."
+        )
+    return cat_train, cat_test
 
 
 def run_experiment(train_csv: str | Path, test_csv: str | Path,

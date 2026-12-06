@@ -74,7 +74,6 @@ def test_ordinal_encoder_padroniza_apenas_com_dados_de_treino():
 
 
 def test_avaliacao_encoder_com_dados_sinteticos():
-    rng = np.random.default_rng(42)
     xtr = sp.random(100, 12, density=.25, random_state=42, format="csr")
     xte = sp.random(30, 12, density=.25, random_state=43, format="csr")
     ytr = np.tile(np.arange(5), 20)
