@@ -1,0 +1,537 @@
+{
+  "model": "gradient_boosting",
+  "features": "tfidf",
+  "explainer": "TreeExplainer por árvore, somado por classe (o shap não suporta GradientBoostingClassifier multiclasse)",
+  "sample": {
+    "n": 500,
+    "stratified_by": "rating (teste oficial)",
+    "class_counts": [
+      100,
+      100,
+      100,
+      100,
+      100
+    ],
+    "seed": 42
+  },
+  "shap_space": "log-odds",
+  "additivity_max_abs_error": 5.329070518200751e-15,
+  "model_info": {
+    "params": {
+      "subsample": 0.5,
+      "n_estimators": 500,
+      "max_features": 0.05,
+      "max_depth": 8,
+      "learning_rate": 0.05
+    },
+    "params_origin": "json",
+    "model_reused": true,
+    "fit_seconds": 0.0,
+    "test_accuracy": 0.48445394481150406,
+    "test_accuracy_json": 0.48445394481150406
+  },
+  "top_terms_global": [
+    {
+      "term": "nao",
+      "mean_abs_shap": 0.19890277697308872
+    },
+    {
+      "term": "bom",
+      "mean_abs_shap": 0.08670840665536994
+    },
+    {
+      "term": "mas",
+      "mean_abs_shap": 0.0856739914245676
+    },
+    {
+      "term": "otimo",
+      "mean_abs_shap": 0.0708331279600253
+    },
+    {
+      "term": "porem",
+      "mean_abs_shap": 0.04354942970689898
+    },
+    {
+      "term": "veio",
+      "mean_abs_shap": 0.042480210475310115
+    },
+    {
+      "term": "excelente",
+      "mean_abs_shap": 0.04188825298300454
+    },
+    {
+      "term": "muito bom",
+      "mean_abs_shap": 0.0344703016352746
+    },
+    {
+      "term": "bem",
+      "mean_abs_shap": 0.03346949052253036
+    },
+    {
+      "term": "boa",
+      "mean_abs_shap": 0.020500335594134625
+    },
+    {
+      "term": "gostei",
+      "mean_abs_shap": 0.017604634041596887
+    },
+    {
+      "term": "um pouco",
+      "mean_abs_shap": 0.017463305980645993
+    },
+    {
+      "term": "ruim",
+      "mean_abs_shap": 0.015330813988049552
+    },
+    {
+      "term": "que",
+      "mean_abs_shap": 0.014884073592582986
+    },
+    {
+      "term": "muito",
+      "mean_abs_shap": 0.01473896233602564
+    },
+    {
+      "term": "recomendo",
+      "mean_abs_shap": 0.014344288734265484
+    },
+    {
+      "term": "otima",
+      "mean_abs_shap": 0.01327816872461322
+    },
+    {
+      "term": "perfeito",
+      "mean_abs_shap": 0.012667551783369226
+    },
+    {
+      "term": "com",
+      "mean_abs_shap": 0.012645874756809493
+    },
+    {
+      "term": "pessima",
+      "mean_abs_shap": 0.011678092694082959
+    }
+  ],
+  "top_terms_by_class": {
+    "1": [
+      {
+        "term": "bom",
+        "mean_abs_shap": 0.19176049422056624
+      },
+      {
+        "term": "nao",
+        "mean_abs_shap": 0.1804327388992091
+      },
+      {
+        "term": "bem",
+        "mean_abs_shap": 0.09397102911768432
+      },
+      {
+        "term": "mas",
+        "mean_abs_shap": 0.0923004436399359
+      },
+      {
+        "term": "comprei",
+        "mean_abs_shap": 0.04938935525723771
+      },
+      {
+        "term": "veio",
+        "mean_abs_shap": 0.048780186649788934
+      },
+      {
+        "term": "pessima",
+        "mean_abs_shap": 0.04568874866992052
+      },
+      {
+        "term": "otimo",
+        "mean_abs_shap": 0.04133459544110436
+      },
+      {
+        "term": "pessimo",
+        "mean_abs_shap": 0.03951671664714773
+      },
+      {
+        "term": "muito",
+        "mean_abs_shap": 0.03614721343496582
+      },
+      {
+        "term": "boa",
+        "mean_abs_shap": 0.03502074484404682
+      },
+      {
+        "term": "porem",
+        "mean_abs_shap": 0.03405079687796167
+      },
+      {
+        "term": "ruim",
+        "mean_abs_shap": 0.032579968097236
+      },
+      {
+        "term": "dinheiro",
+        "mean_abs_shap": 0.029288291963171877
+      },
+      {
+        "term": "livro",
+        "mean_abs_shap": 0.028562660320113644
+      },
+      {
+        "term": "nem",
+        "mean_abs_shap": 0.027901245301593908
+      },
+      {
+        "term": "nao recomendo",
+        "mean_abs_shap": 0.026111273878999943
+      },
+      {
+        "term": "horrivel",
+        "mean_abs_shap": 0.025295462215271042
+      },
+      {
+        "term": "excelente",
+        "mean_abs_shap": 0.020826694392571985
+      },
+      {
+        "term": "produto",
+        "mean_abs_shap": 0.01941399693643004
+      }
+    ],
+    "2": [
+      {
+        "term": "nao",
+        "mean_abs_shap": 0.15360201779448548
+      },
+      {
+        "term": "bom",
+        "mean_abs_shap": 0.07634672936262997
+      },
+      {
+        "term": "otimo",
+        "mean_abs_shap": 0.04527619864206942
+      },
+      {
+        "term": "veio",
+        "mean_abs_shap": 0.040279810341409684
+      },
+      {
+        "term": "muito bom",
+        "mean_abs_shap": 0.02973909124580438
+      },
+      {
+        "term": "ruim",
+        "mean_abs_shap": 0.024828119712594392
+      },
+      {
+        "term": "excelente",
+        "mean_abs_shap": 0.02407999740723626
+      },
+      {
+        "term": "nao gostei",
+        "mean_abs_shap": 0.02124435395205288
+      },
+      {
+        "term": "achei",
+        "mean_abs_shap": 0.018707583708231595
+      },
+      {
+        "term": "porem",
+        "mean_abs_shap": 0.018140787838267957
+      },
+      {
+        "term": "gostei",
+        "mean_abs_shap": 0.016967354135556376
+      },
+      {
+        "term": "nem",
+        "mean_abs_shap": 0.016815237891442406
+      },
+      {
+        "term": "que",
+        "mean_abs_shap": 0.014761467105704482
+      },
+      {
+        "term": "nao recomendo",
+        "mean_abs_shap": 0.014580925196922083
+      },
+      {
+        "term": "de uso",
+        "mean_abs_shap": 0.014107160025312886
+      },
+      {
+        "term": "bem",
+        "mean_abs_shap": 0.013741115085194298
+      },
+      {
+        "term": "baixa",
+        "mean_abs_shap": 0.011781507092887868
+      },
+      {
+        "term": "esperava",
+        "mean_abs_shap": 0.011723448333769655
+      },
+      {
+        "term": "infelizmente",
+        "mean_abs_shap": 0.011585155269049427
+      },
+      {
+        "term": "com",
+        "mean_abs_shap": 0.011404929593448425
+      }
+    ],
+    "3": [
+      {
+        "term": "mas",
+        "mean_abs_shap": 0.10571733074314014
+      },
+      {
+        "term": "porem",
+        "mean_abs_shap": 0.06778935947219891
+      },
+      {
+        "term": "achei",
+        "mean_abs_shap": 0.02952553199218634
+      },
+      {
+        "term": "pouco",
+        "mean_abs_shap": 0.02869651254524805
+      },
+      {
+        "term": "recomendo",
+        "mean_abs_shap": 0.026022328093320654
+      },
+      {
+        "term": "nao",
+        "mean_abs_shap": 0.01795371269427543
+      },
+      {
+        "term": "otimo",
+        "mean_abs_shap": 0.015480780247166733
+      },
+      {
+        "term": "produto",
+        "mean_abs_shap": 0.015152291700181226
+      },
+      {
+        "term": "excelente",
+        "mean_abs_shap": 0.01456319194330601
+      },
+      {
+        "term": "um pouco",
+        "mean_abs_shap": 0.014149092643821857
+      },
+      {
+        "term": "muito bom",
+        "mean_abs_shap": 0.01247716207510084
+      },
+      {
+        "term": "mais",
+        "mean_abs_shap": 0.012150954023646434
+      },
+      {
+        "term": "sao",
+        "mean_abs_shap": 0.011694696739872813
+      },
+      {
+        "term": "um",
+        "mean_abs_shap": 0.010961482156499641
+      },
+      {
+        "term": "pelo",
+        "mean_abs_shap": 0.010858873161655142
+      },
+      {
+        "term": "esperava mais",
+        "mean_abs_shap": 0.010664721908041545
+      },
+      {
+        "term": "esperava",
+        "mean_abs_shap": 0.010610891775149067
+      },
+      {
+        "term": "poderia",
+        "mean_abs_shap": 0.008996076051772654
+      },
+      {
+        "term": "chegou",
+        "mean_abs_shap": 0.00796903004202877
+      },
+      {
+        "term": "pra",
+        "mean_abs_shap": 0.0077851870144043656
+      }
+    ],
+    "4": [
+      {
+        "term": "nao",
+        "mean_abs_shap": 0.22400202041356562
+      },
+      {
+        "term": "bom",
+        "mean_abs_shap": 0.14021909257808043
+      },
+      {
+        "term": "otimo",
+        "mean_abs_shap": 0.08942138518750056
+      },
+      {
+        "term": "mas",
+        "mean_abs_shap": 0.07704634850437657
+      },
+      {
+        "term": "um pouco",
+        "mean_abs_shap": 0.05090397712253057
+      },
+      {
+        "term": "boa",
+        "mean_abs_shap": 0.04651834361593841
+      },
+      {
+        "term": "gostei",
+        "mean_abs_shap": 0.04585973887882186
+      },
+      {
+        "term": "bem",
+        "mean_abs_shap": 0.04006616625850808
+      },
+      {
+        "term": "excelente",
+        "mean_abs_shap": 0.03719495569716584
+      },
+      {
+        "term": "veio",
+        "mean_abs_shap": 0.03298928235389379
+      },
+      {
+        "term": "muito bom",
+        "mean_abs_shap": 0.027504845608071888
+      },
+      {
+        "term": "otima",
+        "mean_abs_shap": 0.022347472885486476
+      },
+      {
+        "term": "pouco",
+        "mean_abs_shap": 0.017789721125911772
+      },
+      {
+        "term": "porem",
+        "mean_abs_shap": 0.013591802421396985
+      },
+      {
+        "term": "atende",
+        "mean_abs_shap": 0.013457126034991692
+      },
+      {
+        "term": "prazo",
+        "mean_abs_shap": 0.011884033591190973
+      },
+      {
+        "term": "facil",
+        "mean_abs_shap": 0.011337873251602916
+      },
+      {
+        "term": "com",
+        "mean_abs_shap": 0.011182316521965928
+      },
+      {
+        "term": "unico",
+        "mean_abs_shap": 0.011035285627513
+      },
+      {
+        "term": "estrelas",
+        "mean_abs_shap": 0.010912006877680472
+      }
+    ],
+    "5": [
+      {
+        "term": "nao",
+        "mean_abs_shap": 0.4185233950639069
+      },
+      {
+        "term": "otimo",
+        "mean_abs_shap": 0.16265268028228502
+      },
+      {
+        "term": "mas",
+        "mean_abs_shap": 0.15057320545572067
+      },
+      {
+        "term": "excelente",
+        "mean_abs_shap": 0.11277642547474269
+      },
+      {
+        "term": "muito bom",
+        "mean_abs_shap": 0.09427955469109935
+      },
+      {
+        "term": "veio",
+        "mean_abs_shap": 0.08977078672691952
+      },
+      {
+        "term": "porem",
+        "mean_abs_shap": 0.08417440192466946
+      },
+      {
+        "term": "perfeito",
+        "mean_abs_shap": 0.05180330349587424
+      },
+      {
+        "term": "que",
+        "mean_abs_shap": 0.04787585226795203
+      },
+      {
+        "term": "super",
+        "mean_abs_shap": 0.04144817501946634
+      },
+      {
+        "term": "otima",
+        "mean_abs_shap": 0.034192573898012585
+      },
+      {
+        "term": "recomendo",
+        "mean_abs_shap": 0.030504020503034475
+      },
+      {
+        "term": "gostei muito",
+        "mean_abs_shap": 0.022914301643794478
+      },
+      {
+        "term": "amei",
+        "mean_abs_shap": 0.02225000258885283
+      },
+      {
+        "term": "muito",
+        "mean_abs_shap": 0.022102706098099754
+      },
+      {
+        "term": "bom",
+        "mean_abs_shap": 0.021369903767113382
+      },
+      {
+        "term": "incrivel",
+        "mean_abs_shap": 0.021038702007506318
+      },
+      {
+        "term": "maravilhoso",
+        "mean_abs_shap": 0.020273913853815568
+      },
+      {
+        "term": "com",
+        "mean_abs_shap": 0.019920058983445583
+      },
+      {
+        "term": "bem",
+        "mean_abs_shap": 0.018667811888820076
+      }
+    ]
+  },
+  "timing_seconds": {
+    "shap": 323.39
+  },
+  "versions": {
+    "shap": "0.54.1",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.3",
+    "python": "3.14.7"
+  },
+  "smoke": false
+}

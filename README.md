@@ -56,6 +56,7 @@ A documentação consolidada do projeto está em:
 | Random Forest + TF-IDF (Issue 20, Colab) | **Completo**: base completa, 27 candidatos, 5-fold CV | `results/metrics/random_forest_tfidf.json` e `docs/diferencas.md` §6.6 |
 | SVM (LinearSVC) + TF-IDF (Tarefa 19, Colab) | **Completo**: base completa, 7 valores de `C`, 5-fold CV, SHAP (`LinearExplainer`) | `results/metrics/svm_tfidf.json` e `notebooks/svm_tfidf_colab.ipynb` |
 | Gradient Boosting + TF-IDF (Issue 21, notebook Colab/local) | **Completo**: base completa, 100 candidatos (grid de 108), 5-fold CV | `results/metrics/gradient_boosting_tfidf.json` e `docs/diferencas.md` §5.6 |
+| SHAP no Random Forest e no Gradient Boosting (TF-IDF) | **Completo**: `TreeExplainer`, 300 e 500 avaliações do teste | `results/metrics/shap_*_tfidf.json` e `docs/diferencas.md` §8 |
 | PP2, PP3 e PP4 | Pendentes | — |
 
 > **Importante:** apenas o SVM foi executado no protocolo completo do artigo (58 features, RQ1). Os números de Random Forest, XGBoost e Gradient Boosting com as 58 features não são comparáveis à Tabela 3. O Random Forest, o XGBoost e o Gradient Boosting também foram executados por completo no protocolo TF-IDF (Issues 20, 34 e 21), que é complementar e não equivale ao protocolo do artigo. Veja a consolidação em [`docs/diferencas.md`](docs/diferencas.md), seção 7, e em [`docs/documentacao.md`](docs/documentacao.md), seção 10.
@@ -82,6 +83,7 @@ A documentação consolidada do projeto está em:
 │   ├── baseline_logreg_validation_colab.ipynb
 │   ├── gradient_boosting_tfidf_colab.ipynb
 │   ├── random_forest_tfidf_colab.ipynb
+│   ├── shap_rf_gb_tfidf_colab.ipynb
 │   └── xgboost_tfidf_colab.ipynb
 ├── results/
 │   ├── figures/                  # Matrizes de confusão (PNG)
@@ -103,7 +105,7 @@ A documentação consolidada do projeto está em:
 │   ├── data/splitting.py
 │   ├── preprocessing/{normalization,encoding,embedding}.py
 │   ├── models/{article_protocol,baseline,svm,random_forest,xgboost,gradient_boosting,tfidf_protocol}.py
-│   ├── evaluation/{metrics,plots}.py
+│   ├── evaluation/{metrics,plots,shap_linear,shap_utils}.py
 │   └── utils/
 ├── tests/                        # Testes automatizados (pytest)
 ├── .coveragerc
@@ -514,6 +516,42 @@ Saídas:
 
 Para rodar, abra o notebook (Colab ou local) e execute as células em ordem. As variáveis de ambiente `SAMPLE_N` (amostra, grava em `results/sample/`), `N_ITER` e `N_JOBS` permitem um teste rápido. O script `scripts/train_gradient_boosting_tfidf.py` (busca curta, 3 folds) é uma execução anterior e grava o **mesmo** `gradient_boosting_tfidf.json`: não o execute depois do notebook, ou ele sobrescreve este resultado.
 
+## SHAP no Random Forest e no Gradient Boosting com TF-IDF
+
+O notebook [`notebooks/shap_rf_gb_tfidf_colab.ipynb`](notebooks/shap_rf_gb_tfidf_colab.ipynb) aplica SHAP (`TreeExplainer`) ao melhor Random Forest (Issue 20) e ao melhor Gradient Boosting (Issue 21) sobre a matriz TF-IDF da Issue 6, em amostra estratificada do teste oficial (`tfidf_test.npz`), com os termos mapeados por `tfidf_vectorizer.joblib` (`get_feature_names_out()`). Nenhuma busca de hiperparâmetros é refeita: o Gradient Boosting reaproveita `results/models/gradient_boosting_tfidf_best.joblib` (quando roda localmente e o arquivo existe) e o Random Forest é reajustado **uma vez** com os melhores parâmetros do `random_forest_tfidf.json`.
+
+O `shap.TreeExplainer` (versão 0.54.1) não aceita o `GradientBoostingClassifier` **multiclasse**. Por isso o SHAP do Gradient Boosting é calculado árvore por árvore (`DecisionTreeRegressor`) e somado por classe, o que é exato porque o TreeSHAP é aditivo entre árvores (`shap_gradient_boosting` em `src/evaluation/shap_utils.py`). O notebook confere cada resultado: valor esperado + soma dos SHAP deve reproduzir a saída do modelo (`additivity_max_abs_error` no JSON).
+
+| | Gradient Boosting | Random Forest |
+| --- | --- | --- |
+| Amostra do teste | 500 avaliações (100 por nota) | 300 avaliações (60 por nota) |
+| Espaço dos valores SHAP | log-odds (`decision_function`) | probabilidade (`predict_proba`) |
+| Erro máximo de aditividade | 5,33e-15 | 6,45e-09 |
+| Modelo explicado | Modelo da Issue 21, reaproveitado (acurácia no teste 0,4845) | Reajustado localmente (acurácia 0,4496; Issue 20: 0,4489) |
+| Tempo do SHAP | 323 s | 477 s |
+
+Termos de maior |SHAP| médio (cinco primeiros; o JSON traz os 20 de cada classe):
+
+| Nota | Gradient Boosting (log-odds) | Random Forest (probabilidade) |
+| --- | --- | --- |
+| Global | `nao`, `bom`, `mas`, `otimo`, `porem` | `nao`, `mas`, `bom`, `otimo`, `muito bom` |
+| 1 estrela | `bom`, `nao`, `bem`, `mas`, `comprei` | `nao`, `bom`, `mas`, `bem`, `pessima` |
+| 2 estrelas | `nao`, `bom`, `otimo`, `veio`, `muito bom` | `nao`, `bom`, `otimo`, `mas`, `muito bom` |
+| 3 estrelas | `mas`, `porem`, `achei`, `pouco`, `recomendo` | `mas`, `porem`, `nao`, `um`, `otimo` |
+| 4 estrelas | `nao`, `bom`, `otimo`, `mas`, `um pouco` | `bom`, `nao`, `mas`, `um pouco`, `um` |
+| 5 estrelas | `nao`, `otimo`, `mas`, `excelente`, `muito bom` | `nao`, `mas`, `otimo`, `excelente`, `que` |
+
+Os dois modelos concordam bastante: 8 dos 10 termos mais influentes no global coincidem (14 de 20), e os cinco termos citados para o SVM (`nao`, `mas`, `bom`, `otimo`, `porem`) estão entre os 10 principais dos dois. Para a nota 3, `mas` e `porem` lideram nos dois, coerente com avaliações que elogiam e ressalvam. **O |SHAP| mede quanto o termo pesa, não o sentido do efeito**, e as escalas dos dois modelos (log-odds contra probabilidade) não são comparáveis, só os rankings. Os acentos faltam (`nao`, `otimo`) porque o TF-IDF da Issue 6 remove acentos. Leitura, limitações e como reproduzir em [`docs/diferencas.md`](docs/diferencas.md), seção 8.
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `results/figures/shap_<modelo>_tfidf_global_bar.png` | |SHAP| médio global (20 termos), `<modelo>` = `gradient_boosting` ou `random_forest` |
+| `results/figures/shap_<modelo>_tfidf_classe_1.png` … `classe_5.png` | |SHAP| médio por nota de 1 a 5 estrelas |
+| `results/metrics/shap_<modelo>_tfidf.json` | Amostra, espaço dos valores, erro de aditividade, parâmetros do modelo, 20 termos mais influentes (global e por classe), tempos e versões |
+| `results/models/shap_<modelo>_tfidf_values.joblib` | Valores SHAP completos (`float32`) e nomes dos termos, para reuso; **não é versionado** |
+
+Para rodar, instale o `shap` (`python -m pip install shap`; ele não está em `requirements.txt`; versão testada: 0.54.1) e execute as células do notebook em ordem. Variáveis de ambiente: `SMOKE=1` (teste rápido, grava em `results/sample/`), `SHAP_N_GB`, `SHAP_N_RF`, `N_JOBS`, `RUN_GB=0` e `RUN_RF=0` (desligam o respectivo modelo).
+
 ## Métricas de avaliação
 
 O módulo `src/evaluation/metrics.py` reúne as métricas usadas em todos os modelos. Os rótulos são `0..4` (`encode_rating`); o erro em estrelas usa a escala 1 a 5.
@@ -559,6 +597,7 @@ Cobertura por etapa do pipeline:
 | XGBoost (RQ1) | `test_xgboost.py` |
 | Gradient Boosting (RQ1) | `test_gradient_boosting.py` |
 | Notebooks do Colab (baseline, XGBoost, Random Forest e Gradient Boosting com TF-IDF) | `test_colab_notebook.py`, `test_colab_validation_notebook.py`, `test_colab_xgboost_notebook.py`, `test_colab_svm_notebook.py`, `test_random_forest_tfidf_colab.py`, `test_gradient_boosting_tfidf_colab.py` |
+| SHAP em modelos de árvore (utilitários e notebook) | `test_shap_utils.py`, `test_shap_tree_tfidf_notebook.py` |
 
 Observações:
 
