@@ -87,6 +87,18 @@ results/figures/*
 !results/figures/shap_xgboost_tfidf_classe_3.png
 !results/figures/shap_xgboost_tfidf_classe_4.png
 !results/figures/shap_xgboost_tfidf_classe_5.png
+!results/figures/shap_gradient_boosting_tfidf_global_bar.png
+!results/figures/shap_gradient_boosting_tfidf_classe_1.png
+!results/figures/shap_gradient_boosting_tfidf_classe_2.png
+!results/figures/shap_gradient_boosting_tfidf_classe_3.png
+!results/figures/shap_gradient_boosting_tfidf_classe_4.png
+!results/figures/shap_gradient_boosting_tfidf_classe_5.png
+!results/figures/shap_random_forest_tfidf_global_bar.png
+!results/figures/shap_random_forest_tfidf_classe_1.png
+!results/figures/shap_random_forest_tfidf_classe_2.png
+!results/figures/shap_random_forest_tfidf_classe_3.png
+!results/figures/shap_random_forest_tfidf_classe_4.png
+!results/figures/shap_random_forest_tfidf_classe_5.png
 results/metrics/*
 !results/metrics/.gitkeep
 !results/metrics/baseline_logreg.json
@@ -115,6 +127,8 @@ results/metrics/*
 !results/metrics/random_forest_tfidf_folds.csv
 !results/figures/confusion_matrix_random_forest_tfidf.png
 !results/figures/confusion_matrix_gradient_boosting_tfidf.png
+!results/metrics/shap_gradient_boosting_tfidf.json
+!results/metrics/shap_random_forest_tfidf.json
 
 # Execuções rápidas (--sample-n) nunca são versionadas
 results/sample/

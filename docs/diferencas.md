@@ -17,6 +17,7 @@ Este documento registra onde a réplica se afasta do artigo *Rating Prediction i
 | TF-IDF × 58 features | Não existe no artigo (TF-IDF é trabalho futuro) | Comparação complementar para SVM (completa), RF e GBT (TF-IDF completo nas Issues 20 e 21; 58 features parcial) e XGB (modo rápido) | Experimento próprio; resultados indicativos, sem teste estatístico. Seção 7.3. |
 | IC de 95% | IC calculado com a linha da média incluída (6 valores, 5 g.l.) | IC calculado só entre os 5 folds (5 valores, 4 g.l.) | O IC publicado é cerca de 24% mais estreito. Seção 3.3. |
 | Duplicatas treino/teste | Não discutidas no artigo | 280 combinações (`categoria`, `text`, `rating`) aparecem nos dois splits (351 ocorrências) | Herdado do split oficial; mantido por fidelidade e pode inflar as métricas. Ver `data/README.md` e seção 7.4. |
+| Interpretabilidade (SHAP) | Não consta no protocolo do artigo | SHAP (`TreeExplainer`) sobre o Random Forest e o Gradient Boosting com TF-IDF, em amostra do teste oficial | Extensão da réplica, pedida pela equipe; descreve os modelos, não é causal. Seção 8. |
 | Status geral da RQ1 | Cinco modelos completos | Apenas o SVM com 58 features foi executado no protocolo completo do artigo | As demais linhas com 58 features são parciais; a RQ1 da réplica está **incompleta**. RF, XGBoost e GBT foram concluídos só no protocolo TF-IDF, complementar (seções 5.6 e 6.6). Seção 7. |
 
 ## 2. Normalização de texto: com e sem
@@ -580,3 +581,62 @@ A linha da Tabela 3 é **Logistic Regression com as 58 features** (MAE 1,0149 ±
 7. Executar PP2 (grupos), PP3 (ablation/RFE) e PP4 (por categoria).
 
 Enquanto esses itens não forem concluídos, os números de modo rápido/amostrais devem ser lidos apenas como diagnóstico interno, nunca como reprodução do artigo.
+
+## 8. SHAP no Random Forest e no Gradient Boosting com TF-IDF
+
+### 8.1 O que foi feito
+
+`notebooks/shap_rf_gb_tfidf_colab.ipynb` aplica SHAP (`TreeExplainer`, `shap` 0.54.1) ao melhor Random Forest (Issue 20, seção 6.6) e ao melhor Gradient Boosting (Issue 21, seção 5.6) com TF-IDF, em amostra estratificada pela nota do teste oficial (`tfidf_test.npz`; seed 42), mapeando os termos com `get_feature_names_out()` de `tfidf_vectorizer.joblib`. É uma extensão da réplica: o SHAP não faz parte do protocolo do artigo e não altera nenhum resultado das seções anteriores.
+
+| Item | Gradient Boosting | Random Forest |
+| --- | --- | --- |
+| Parâmetros | os do JSON da Issue 21 (`n_estimators=500`, `learning_rate=0,05`, `max_depth=8`, `subsample=0,5`, `max_features=0.05`) | os do JSON da Issue 20 (`n_estimators=300`, `max_depth=40`, `min_samples_split=10`, `max_features="sqrt"`) |
+| Modelo explicado | modelo salvo da Issue 21, reaproveitado (acurácia no teste 0,4845, igual à do JSON) | reajustado **uma vez** no treino completo, sem busca (4.1 s com 6 núcleos); acurácia no teste 0,4496 |
+| Amostra | 500 avaliações (100 por nota) | 300 avaliações (60 por nota) |
+| Método | `TreeExplainer` por árvore, somado por classe | `TreeExplainer` direto |
+| Espaço dos valores | log-odds | probabilidade |
+| Erro máximo de aditividade | 5,33e-15 | 6,45e-09 |
+| Tempo do SHAP | 323 s | 477 s |
+| Ambiente | Python 3.14.7, scikit-learn 1.9.1, `shap` 0.54.1 (execução local) | idem |
+
+**Por que o Gradient Boosting é calculado por árvore.** O `shap.TreeExplainer` rejeita o `GradientBoostingClassifier` multiclasse (`only supported for binary classification`). O escore bruto da classe k é `init_k + taxa × Σ_i árvore_(i,k)(x)` e o TreeSHAP de caminho é aditivo entre árvores, então o SHAP da classe k é a soma dos SHAP de cada `DecisionTreeRegressor` (que o `shap` aceita), vezes a taxa de aprendizado. São 2.500 árvores (500 × 5 classes). O valor esperado soma o escore inicial e os valores esperados das árvores. A conferência (valor esperado + soma dos SHAP contra `decision_function`) fechou com erro da ordem de 1e-15; um teste (`test_shap_gradient_boosting_soma_arvores_e_reproduz_decision_function`) fixa essa propriedade.
+
+### 8.2 Resultados
+
+Termos de maior |SHAP| médio (cinco primeiros; os 20 de cada classe estão em `results/metrics/shap_<modelo>_tfidf.json`):
+
+| Nota | Gradient Boosting (log-odds) | Random Forest (probabilidade) |
+| --- | --- | --- |
+| Global | `nao`, `bom`, `mas`, `otimo`, `porem` | `nao`, `mas`, `bom`, `otimo`, `muito bom` |
+| 1 estrela | `bom`, `nao`, `bem`, `mas`, `comprei` | `nao`, `bom`, `mas`, `bem`, `pessima` |
+| 2 estrelas | `nao`, `bom`, `otimo`, `veio`, `muito bom` | `nao`, `bom`, `otimo`, `mas`, `muito bom` |
+| 3 estrelas | `mas`, `porem`, `achei`, `pouco`, `recomendo` | `mas`, `porem`, `nao`, `um`, `otimo` |
+| 4 estrelas | `nao`, `bom`, `otimo`, `mas`, `um pouco` | `bom`, `nao`, `mas`, `um pouco`, `um` |
+| 5 estrelas | `nao`, `otimo`, `mas`, `excelente`, `muito bom` | `nao`, `mas`, `otimo`, `excelente`, `que` |
+
+Os dois modelos concordam bastante: **8 dos 10 termos mais influentes no global coincidem** (14 de 20), e os cinco termos citados para o SVM no README (`nao`, `mas`, `bom`, `otimo`, `porem`) estão entre os 10 principais dos dois. Por nota (10 principais), a coincidência vai de 6 (nota 3) a 8 (notas 1 e 5).
+
+### 8.3 Leitura e limitações
+
+- **Negação e contraste pesam tanto quanto os adjetivos.** `nao` é o termo de maior |SHAP| médio nos dois modelos (0,199 no Gradient Boosting, 0,0085 no Random Forest), e `mas` e `porem` lideram a nota 3 nos dois. É coerente com avaliações intermediárias que elogiam e ressalvam, mas é uma leitura, não um teste.
+- **Os extremos têm vocabulário próprio.** Na nota 5, `otimo`, `excelente`, `muito bom` e `perfeito` aparecem nos dois; no Gradient Boosting também `super`, `amei`, `incrivel` e `maravilhoso`. Na nota 1 aparecem `pessima` e `pessimo` nos dois, e `horrivel` e `nao recomendo` no Gradient Boosting (`pessima qualidade` e `nao recomendo` no Random Forest).
+- **O |SHAP| médio mede quanto o termo pesa, não o sentido.** Um termo de |SHAP| alto pode empurrar para nota alta ou baixa, e o mesmo termo pesa em várias notas. `bom` é o termo de maior peso na nota 1 do Gradient Boosting (e `bem`, o terceiro); uma explicação plausível é a negação (`nao e bom`), mas **não foi verificada** (seria preciso olhar os valores com sinal ou os exemplos). `veio` aparece entre os 10 principais dos dois modelos, e o contexto em que isso ocorre também não foi investigado.
+- **O Random Forest dá mais peso a palavras funcionais** (`um`, `que`, `com`, `de` entre os 20 do global, contra `que` e `com` no Gradient Boosting). Não foi investigado o motivo.
+- **As escalas não são comparáveis.** Os valores do Gradient Boosting estão em log-odds e os do Random Forest em probabilidade; compare só os rankings.
+- **Os acentos faltam** (`nao`, `otimo`, `porem`) porque o TF-IDF da Issue 6 remove acentos (`strip_accents="unicode"`); não é um defeito do SHAP.
+- **As amostras diferem** (500 contra 300 avaliações, sorteadas separadamente), há uma única semente e nenhuma medida de estabilidade dos rankings; os termos de peso baixo (fim do top 20) podem mudar com outra amostra.
+- **O Random Forest explicado não é exatamente o da Issue 20**: foi reajustado aqui com scikit-learn 1.9.1, enquanto o da Issue 20 foi treinado no Colab com 1.6.1. A acurácia no teste difere em 0,0007 (0,4496 contra 0,4489), então os modelos são equivalentes na prática, mas não idênticos. O Gradient Boosting é o mesmo da Issue 21.
+- SHAP explica o que **o modelo** usa, não a causa da nota. Os dois modelos ficam abaixo da Regressão Logística (seções 5.6 e 6.6); as explicações descrevem esses modelos, não o melhor classificador do projeto.
+- O `shap` não está em `requirements.txt`; o notebook o instala no Colab e, localmente, ele precisa ser instalado à parte (`python -m pip install shap`).
+
+### 8.4 Como reproduzir
+
+```bash
+python -m pip install shap
+# abrir notebooks/shap_rf_gb_tfidf_colab.ipynb e executar as células em ordem;
+# para rodar em linha de comando, copie as células de código para um .py e use, por exemplo:
+SMOKE=1 python script_extraido.py   # teste rápido (grava em results/sample/)
+RUN_RF=0 python script_extraido.py  # só o Gradient Boosting
+```
+
+Variáveis de ambiente: `SMOKE=1` (modelos minúsculos, 50 avaliações, grava em `results/sample/`), `SHAP_N_GB` (padrão 500), `SHAP_N_RF` (padrão 300), `N_JOBS`, `RUN_GB=0` e `RUN_RF=0`. Requer os 5 artefatos de `data/processed/` (`python run_baseline.py` os gera). Na execução de referência, o SHAP do Gradient Boosting levou 5.4 min e o do Random Forest 7.9 min, mais o reajuste do Random Forest. Artefatos: `results/figures/shap_<modelo>_tfidf_global_bar.png` e `shap_<modelo>_tfidf_classe_1.png` a `classe_5.png`, `results/metrics/shap_<modelo>_tfidf.json` e, sem versionar, `results/models/shap_<modelo>_tfidf_values.joblib`.
