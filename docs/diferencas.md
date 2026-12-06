@@ -18,6 +18,7 @@ Este documento registra onde a réplica se afasta do artigo *Rating Prediction i
 | IC de 95% | IC calculado com a linha da média incluída (6 valores, 5 g.l.) | IC calculado só entre os 5 folds (5 valores, 4 g.l.) | O IC publicado é cerca de 24% mais estreito. Seção 3.3. |
 | Duplicatas treino/teste | Não discutidas no artigo | 280 combinações (`categoria`, `text`, `rating`) aparecem nos dois splits (351 ocorrências) | Herdado do split oficial; mantido por fidelidade e pode inflar as métricas. Ver `data/README.md` e seção 7.4. |
 | Interpretabilidade (SHAP) | Não consta no protocolo do artigo | SHAP (`TreeExplainer`) sobre o Random Forest e o Gradient Boosting com TF-IDF, em amostra do teste oficial | Extensão da réplica, pedida pela equipe; descreve os modelos, não é causal. Seção 8. |
+| Busca de hiperparâmetros | `RandomizedSearchCV` (RMSE), 5 folds | Além do `RandomizedSearchCV`, comparação do **Algoritmo Genético (DEAP)** com o `GridSearchCV` no `LinearSVC` + TF-IDF, nos mesmos folds (F1 macro) | Extensão pedida pelo professor; não altera nenhum resultado das seções anteriores. Seção 9. |
 | Status geral da RQ1 | Cinco modelos completos | Apenas o SVM com 58 features foi executado no protocolo completo do artigo | As demais linhas com 58 features são parciais; a RQ1 da réplica está **incompleta**. RF, XGBoost e GBT foram concluídos só no protocolo TF-IDF, complementar (seções 5.6 e 6.6). Seção 7. |
 
 ## 2. Normalização de texto: com e sem
@@ -640,3 +641,51 @@ RUN_RF=0 python script_extraido.py  # só o Gradient Boosting
 ```
 
 Variáveis de ambiente: `SMOKE=1` (modelos minúsculos, 50 avaliações, grava em `results/sample/`), `SHAP_N_GB` (padrão 500), `SHAP_N_RF` (padrão 300), `N_JOBS`, `RUN_GB=0` e `RUN_RF=0`. Requer os 5 artefatos de `data/processed/` (`python run_baseline.py` os gera). Na execução de referência, o SHAP do Gradient Boosting levou 5.4 min e o do Random Forest 7.9 min, mais o reajuste do Random Forest. Artefatos: `results/figures/shap_<modelo>_tfidf_global_bar.png` e `shap_<modelo>_tfidf_classe_1.png` a `classe_5.png`, `results/metrics/shap_<modelo>_tfidf.json` e, sem versionar, `results/models/shap_<modelo>_tfidf_values.joblib`.
+
+## 9. Algoritmo Genético vs. GridSearchCV com TF-IDF
+
+### 9.1 Pergunta e método
+
+Um algoritmo de otimização bioinspirado (o professor sugeriu PSO ou Algoritmo Genético) encontra hiperparâmetros tão bons quanto o `GridSearchCV`, gastando menos? Escolheu-se o **Algoritmo Genético (AG)**, que lida de forma nativa com espaços mistos (contínuos e categóricos). O modelo foco é o `LinearSVC` sobre a matriz TF-IDF da Issue 6 (28.500 colunas): é rápido o bastante para o grid ser exaustivo de verdade. Todos os métodos usam os mesmos 5 folds (`StratifiedKFold(5, shuffle=True, random_state=42)`), `scoring="f1_macro"`, refit do melhor modelo no treino completo e **uma única** avaliação no teste oficial. Espaço de busca, parâmetros do AG e comandos estão no `README.md` (seção "Algoritmo Genético vs. GridSearchCV com TF-IDF"). O código está em `src/models/genetic_search.py`.
+
+Definições: "avaliação de modelo" = um candidato de hiperparâmetros nos 5 folds (5 ajustes); no AG só contam candidatos **novos** (o cache evita reavaliar). O `RandomizedSearchCV` recebe exatamente o número de avaliações do AG (38), como linha de base justa.
+
+### 9.2 Resultado (base completa, semente 42, `--n-jobs 6`, scikit-learn 1.9.1, DEAP 1.4)
+
+| Método | Avaliações (ajustes) | Tempo de busca | CV F1 macro | Teste F1 macro | Acurácia | Acc±1 | MAE | RMSE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GridSearchCV | 56 (280) | 225,0 s | 0,4810 ± 0,0024 | 0,4760 | 0,4868 | 0,8593 | 0,7039 | 1,0987 |
+| Algoritmo Genético | 38 (190) | 95,0 s | 0,4814 ± 0,0024 | 0,4791 | 0,4902 | 0,8600 | 0,6998 | 1,0961 |
+| Busca aleatória (mesmo orçamento) | 38 (190) | 99,2 s | 0,4818 ± 0,0026 | 0,4807 | 0,4924 | 0,8609 | 0,6976 | 1,0967 |
+| Referência TAREFA 16 (só `C`; Colab) | 7 (35) | 155,6 s* | 0,4810 ± 0,0024 | 0,4760 | 0,4868 | 0,8593 | 0,7039 | 1,0987 |
+
+\* Tempo medido em outro ambiente (Colab), com outro grid: serve de referência, não de comparação de tempo.
+
+Melhores parâmetros: grid `C=0,1`, `squared_hinge`, `class_weight="balanced"`, `tol=1e-4`; AG `C=0,08255`, `squared_hinge`, `class_weight=None`, `tol=4,06e-4`; busca aleatória `C=0,0700`, `squared_hinge`, `class_weight=None`, `tol=1,58e-4`. As figuras `results/figures/ga_vs_gridsearch_f1.png`, `ga_vs_gridsearch_cost.png` e `ga_convergence_tfidf.png` resumem qualidade, custo e convergência.
+
+### 9.3 Análise de custo-benefício
+
+- **Custo:** o AG usou 38 das 50 avaliações nominais (o cache evitou 12 repetidas) e **32% menos avaliações** que o grid (38 contra 56); o tempo de busca caiu **58%** (95 s contra 225 s, 2,4 vezes mais rápido). O tempo por avaliação também foi menor (2,5 s contra 4,0 s), provavelmente porque o grid inclui candidatos lentos (`hinge` com `C` grande) que o AG visitou menos (não medimos o tempo por candidato).
+- **Qualidade:** o AG ficou ligeiramente à frente do grid (CV +0,0005; teste: F1 macro +0,0031, acurácia +0,0034, Acc±1 +0,0007, MAE −0,0042, RMSE −0,0025). Essas diferenças são **menores que o desvio entre folds** (0,0024) e que o erro-padrão da acurácia em 10.292 exemplos (≈ 0,005); não fizemos teste de significância. A leitura segura é "qualidade equivalente".
+- **O AG não foi melhor que a busca aleatória:** com o mesmo orçamento, a busca aleatória empatou ou superou o AG (CV 0,4818 contra 0,4814; teste F1 0,4807 contra 0,4791). O ganho observado sobre o grid vem de **buscar `C` num contínuo** (os melhores `C`, 0,07 a 0,08, ficam entre os pontos 0,03 e 0,1 do grid) e de gastar menos candidatos, não de a seleção evolutiva ser mais esperta.
+- **O espaço é plano perto do ótimo:** a TAREFA 16, com 7 candidatos (só `C`), já atingiu CV 0,4810, o mesmo do grid de 56. Os 49 candidatos extras (`tol`, `loss`, `class_weight`) não melhoraram a validação, e o teste do grid ficou idêntico ao da TAREFA 16 (F1 0,4760).
+- **Convergência:** o melhor F1 de CV do AG passou de 0,4677 (geração 0) para 0,4809 na geração 2 (27 avaliações acumuladas) e 0,4814 na 3; a média da população subiu de 0,449 para 0,478, ou seja, a população convergiu para a região do ótimo (`C` ≈ 0,1), e as novas avaliações caíram de 10 para 5 a 6 por geração.
+
+**Conclusão para a apresentação:** neste problema (4 hiperparâmetros, ótimo largo) o AG entrega a mesma qualidade do grid com cerca de 1/3 menos avaliações e menos da metade do tempo, mas **não supera uma busca aleatória do mesmo custo**. Uma busca aleatória ou a de 7 candidatos da TAREFA 16 já seria suficiente aqui. A vantagem do AG deve aparecer em espaços maiores, com mais hiperparâmetros e avaliações caras (por exemplo, XGBoost), onde um grid exaustivo é inviável.
+
+### 9.4 Limitações
+
+- **Uma execução, uma semente (42) e uma configuração do AG** (população 10, 4 gerações). Não medimos a variância do AG entre sementes; `--seed` permite repetir (a semente muda o AG, a busca aleatória e o estimador, mas não os folds, que seguem fixos em `random_state=42`).
+- **Tempos dependem da máquina e do paralelismo** (`n_jobs=6`, Ryzen 7 5700X). O AG avalia uma geração por vez, e isso reduz o paralelismo nas gerações finais, com poucos candidatos novos; a comparação de tempo usa a mesma granularidade de paralelismo (candidato × fold) nos três métodos.
+- **O CV favorece quem busca no contínuo:** AG e busca aleatória escolhem o melhor entre candidatos que o grid nunca testa, então o CV deles é um pouco otimista; o teste oficial (uma só avaliação por método) é a leitura sem esse viés, e nele as diferenças continuam pequenas.
+- O espaço do grid (56 pontos) é pequeno de propósito, para o `GridSearchCV` rodar completo; o `C` vai só até 3 (a TAREFA 19 usou até 10).
+- As conclusões valem para o `LinearSVC` com TF-IDF e não se estendem automaticamente a outros modelos.
+
+### 9.5 Como reproduzir
+
+```bash
+python -m pip install -r requirements.txt     # inclui o deap
+python scripts/compare_ga_vs_gridsearch_tfidf.py --n-jobs 6
+```
+
+Arquivos gerados: `results/metrics/ga_vs_gridsearch_tfidf.json`, `ga_vs_gridsearch_tfidf.csv`, `ga_history_tfidf.csv` e as 3 figuras em `results/figures/`. Testes: `python -m pytest tests/test_genetic_search.py`.

@@ -1,0 +1,5 @@
+method,n_model_evaluations,n_cv_fits,search_seconds,total_seconds,cv_f1_macro_mean,cv_f1_macro_std,test_f1_macro,test_accuracy,test_accuracy_adjacent,best_params
+GridSearchCV,56,280,224.956,225.945,0.4809976897020782,0.0023536394708417127,0.4760435614350322,0.48678585308977845,0.8593082005441119,"{""C"": 0.1, ""class_weight"": ""balanced"", ""loss"": ""squared_hinge"", ""tol"": 0.0001}"
+Algoritmo Genético,38,190,95.005,95.803,0.48144804097751803,0.0024029896932836027,0.47913165860114715,0.49018655266226197,0.8599883404586086,"{""C"": 0.08255, ""tol"": 0.000406, ""loss"": ""squared_hinge"", ""class_weight"": null}"
+RandomizedSearchCV (mesmo orçamento do AG),38,190,99.242,100.052,0.48184730869468206,0.002557777344414439,0.48071110026801944,0.49242129809560825,0.8608628060629615,"{""C"": 0.07003759222804867, ""class_weight"": null, ""loss"": ""squared_hinge"", ""tol"": 0.0001583703155911876}"
+"Referência TAREFA 16 (RandomizedSearchCV, só C)",7,35,,155.579,0.4809991157315111,0.002353493419219388,0.4760435614350322,0.48678585308977845,0.8593082005441119,"{""penalty"": ""l2"", ""C"": 0.1}"

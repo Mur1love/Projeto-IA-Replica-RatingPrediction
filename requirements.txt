@@ -12,3 +12,5 @@ jupyter==1.1.1
 pytest==9.1.1
 nltk==3.10.3
 pytest-cov==7.1.0
+# Algoritmo Genético vs. GridSearchCV (TF-IDF); os testes do AG são pulados sem ele.
+deap>=1.4

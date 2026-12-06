@@ -57,6 +57,7 @@ A documentação consolidada do projeto está em:
 | SVM (LinearSVC) + TF-IDF (Tarefa 19, Colab) | **Completo**: base completa, 7 valores de `C`, 5-fold CV, SHAP (`LinearExplainer`) | `results/metrics/svm_tfidf.json` e `notebooks/svm_tfidf_colab.ipynb` |
 | Gradient Boosting + TF-IDF (Issue 21, notebook Colab/local) | **Completo**: base completa, 100 candidatos (grid de 108), 5-fold CV | `results/metrics/gradient_boosting_tfidf.json` e `docs/diferencas.md` §5.6 |
 | SHAP no Random Forest e no Gradient Boosting (TF-IDF) | **Completo**: `TreeExplainer`, 300 e 500 avaliações do teste | `results/metrics/shap_*_tfidf.json` e `docs/diferencas.md` §8 |
+| Algoritmo Genético (DEAP) vs. GridSearchCV, LinearSVC + TF-IDF | **Completo**: base completa, mesmos 5 folds, grid de 56 candidatos, AG com 38 avaliações | `results/metrics/ga_vs_gridsearch_tfidf.json` e `docs/diferencas.md` §9 |
 | PP2, PP3 e PP4 | Pendentes | — |
 
 > **Importante:** apenas o SVM foi executado no protocolo completo do artigo (58 features, RQ1). Os números de Random Forest, XGBoost e Gradient Boosting com as 58 features não são comparáveis à Tabela 3. O Random Forest, o XGBoost e o Gradient Boosting também foram executados por completo no protocolo TF-IDF (Issues 20, 34 e 21), que é complementar e não equivale ao protocolo do artigo. Veja a consolidação em [`docs/diferencas.md`](docs/diferencas.md), seção 7, e em [`docs/documentacao.md`](docs/documentacao.md), seção 10.
@@ -100,12 +101,13 @@ A documentação consolidada do projeto está em:
 │   ├── train_svm_tfidf.py
 │   ├── train_random_forest_tfidf.py
 │   ├── train_xgboost_tfidf.py
-│   └── train_gradient_boosting_tfidf.py
+│   ├── train_gradient_boosting_tfidf.py
+│   └── compare_ga_vs_gridsearch_tfidf.py
 ├── src/
 │   ├── data/splitting.py
 │   ├── preprocessing/{normalization,encoding,embedding}.py
-│   ├── models/{article_protocol,baseline,svm,random_forest,xgboost,gradient_boosting,tfidf_protocol}.py
-│   ├── evaluation/{metrics,plots,shap_linear,shap_utils}.py
+│   ├── models/{article_protocol,baseline,svm,random_forest,xgboost,gradient_boosting,tfidf_protocol,genetic_search}.py
+│   ├── evaluation/{metrics,plots,shap_linear,shap_utils,search_comparison}.py
 │   └── utils/
 ├── tests/                        # Testes automatizados (pytest)
 ├── .coveragerc
@@ -552,6 +554,48 @@ Os dois modelos concordam bastante: 8 dos 10 termos mais influentes no global co
 
 Para rodar, instale o `shap` (`python -m pip install shap`; ele não está em `requirements.txt`; versão testada: 0.54.1) e execute as células do notebook em ordem. Variáveis de ambiente: `SMOKE=1` (teste rápido, grava em `results/sample/`), `SHAP_N_GB`, `SHAP_N_RF`, `N_JOBS`, `RUN_GB=0` e `RUN_RF=0` (desligam o respectivo modelo).
 
+## Algoritmo Genético vs. GridSearchCV com TF-IDF
+
+Atende à solicitação do professor de comparar um algoritmo de otimização bioinspirado com o `GridSearchCV`. Escolheu-se o **Algoritmo Genético (AG)** porque ele lida de forma nativa com espaços de hiperparâmetros mistos (contínuos em escala log e categóricos). O modelo foco é o `LinearSVC` (rápido o bastante para o grid exaustivo rodar de verdade) sobre a matriz TF-IDF da Issue 6 (28.500 colunas), com o protocolo padronizado: os **mesmos 5 folds** `StratifiedKFold(5, shuffle=True, random_state=42)` só no treino, `scoring="f1_macro"` e avaliação **única** no teste oficial.
+
+O código está em `src/models/genetic_search.py` (AG com [DEAP](https://github.com/DEAP/deap), grid, busca aleatória e orquestração), `src/evaluation/search_comparison.py` (figuras) e `scripts/compare_ga_vs_gridsearch_tfidf.py` (execução). Os três métodos buscam no mesmo espaço:
+
+| Hiperparâmetro | Espaço do AG | Grid (56 candidatos) |
+| --- | --- | --- |
+| `C` | contínuo, log-uniforme em [0,003; 3] | 0,003; 0,01; 0,03; 0,1; 0,3; 1; 3 |
+| `tol` | contínuo, log-uniforme em [1e-4; 1e-3] | 1e-4; 1e-3 |
+| `loss` | `hinge` ou `squared_hinge` | os dois |
+| `class_weight` | `None` ou `"balanced"` | os dois |
+
+O AG usa população de 10, 4 gerações além da inicial, seleção por torneio, cruzamento *blend* nos genes contínuos e troca de genes nos categóricos, mutação gaussiana, elitismo (1 indivíduo) e **cache**: um candidato já avaliado não é reavaliado, e só os candidatos novos contam como "avaliações de modelo" (1 avaliação = 1 candidato nos 5 folds = 5 ajustes). Como linha de base justa, o `RandomizedSearchCV` recebe o **mesmo número de avaliações do AG**. A referência da TAREFA 16 (`svm_tfidf.json`, 7 valores de `C`) entra como linha extra do CSV. O `C` máximo é 3 (e não 10 como na TAREFA 16) porque a perda `hinge` converge muito devagar com `C` grande em 28.500 colunas.
+
+Resultado (base completa, 41.171 treino / 10.292 teste, `--n-jobs 6`, semente 42):
+
+| Método | Avaliações | Tempo de busca | F1 macro (CV) | F1 macro (teste) | Acurácia | Acc±1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GridSearchCV | 56 | 225,0 s | 0,4810 ± 0,0024 | 0,4760 | 0,4868 | 0,8593 |
+| Algoritmo Genético | 38 | 95,0 s | 0,4814 ± 0,0024 | 0,4791 | 0,4902 | 0,8600 |
+| Busca aleatória (mesmo orçamento) | 38 | 99,2 s | 0,4818 ± 0,0026 | 0,4807 | 0,4924 | 0,8609 |
+| Referência TAREFA 16 (só `C`) | 7 | 155,6 s (Colab) | 0,4810 ± 0,0024 | 0,4760 | 0,4868 | 0,8593 |
+
+O AG usou 32% menos avaliações e 58% menos tempo que o grid, sem perder qualidade; a busca aleatória com o mesmo orçamento, porém, empatou com o AG. A análise de custo-benefício e as limitações estão em [`docs/diferencas.md`](docs/diferencas.md), seção 9.
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `results/metrics/ga_vs_gridsearch_tfidf.json` | Protocolo, espaço, melhores parâmetros, CV e teste (F1 macro, acurácia, Acc±1, MAE, RMSE, AUC, Manhattan, Euclidiana), avaliações, tempos, histórico do AG e diferenças AG − grid |
+| `results/metrics/ga_vs_gridsearch_tfidf.csv` | Uma linha por método (e a referência da TAREFA 16) |
+| `results/metrics/ga_history_tfidf.csv` | Melhor e média do F1 macro (CV) por geração do AG |
+| `results/figures/ga_vs_gridsearch_f1.png`, `ga_vs_gridsearch_cost.png`, `ga_convergence_tfidf.png` | Qualidade, custo (avaliações e tempo) e convergência do AG |
+
+Para rodar (depois de `python -m pip install -r requirements.txt`, que inclui o `deap`; requer os artefatos TF-IDF de `data/processed/`):
+
+```bash
+python scripts/compare_ga_vs_gridsearch_tfidf.py --sample-n 2000 --n-jobs 6   # teste rápido (results/sample/, não versionado)
+python scripts/compare_ga_vs_gridsearch_tfidf.py --n-jobs 6                    # base completa (≈ 7 min na máquina de referência)
+```
+
+Opções: `--pop-size`, `--generations`, `--seed`, `--no-random`, `--output-dir`. Os testes ficam em `tests/test_genetic_search.py` (os que usam o AG são pulados se o `deap` não estiver instalado).
+
 ## Métricas de avaliação
 
 O módulo `src/evaluation/metrics.py` reúne as métricas usadas em todos os modelos. Os rótulos são `0..4` (`encode_rating`); o erro em estrelas usa a escala 1 a 5.
@@ -598,6 +642,7 @@ Cobertura por etapa do pipeline:
 | Gradient Boosting (RQ1) | `test_gradient_boosting.py` |
 | Notebooks do Colab (baseline, XGBoost, Random Forest e Gradient Boosting com TF-IDF) | `test_colab_notebook.py`, `test_colab_validation_notebook.py`, `test_colab_xgboost_notebook.py`, `test_colab_svm_notebook.py`, `test_random_forest_tfidf_colab.py`, `test_gradient_boosting_tfidf_colab.py` |
 | SHAP em modelos de árvore (utilitários e notebook) | `test_shap_utils.py`, `test_shap_tree_tfidf_notebook.py` |
+| Algoritmo Genético (DEAP) vs. GridSearchCV | `test_genetic_search.py` |
 
 Observações:
 

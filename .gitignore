@@ -75,6 +75,9 @@ results/figures/*
 !results/figures/confusion_heatmap_xgboost_tfidf.png
 !results/figures/confusion_matrix_svm_tfidf.png
 !results/figures/confusion_heatmap_svm_tfidf.png
+!results/figures/ga_vs_gridsearch_f1.png
+!results/figures/ga_vs_gridsearch_cost.png
+!results/figures/ga_convergence_tfidf.png
 !results/figures/shap_svm_tfidf_global_bar.png
 !results/figures/shap_svm_tfidf_classe_1.png
 !results/figures/shap_svm_tfidf_classe_2.png
@@ -111,6 +114,9 @@ results/metrics/*
 !results/metrics/svm_tfidf.json
 !results/metrics/svm_tfidf_svc.json
 !results/metrics/svm_tfidf_folds.csv
+!results/metrics/ga_vs_gridsearch_tfidf.json
+!results/metrics/ga_vs_gridsearch_tfidf.csv
+!results/metrics/ga_history_tfidf.csv
 !results/metrics/xgboost_rq1.json
 !results/metrics/xgboost_rq1_folds.csv
 !results/metrics/xgboost_rq1_holdout.json

@@ -1,0 +1,316 @@
+{
+  "task": "ga_vs_gridsearch_tfidf",
+  "model": "linear_svc",
+  "features": "tfidf",
+  "protocol": {
+    "cv": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+    "cv_stratified_by": "rating (label 0..4), somente no treino",
+    "folds": "os mesmos folds para grid, AG e busca aleatória",
+    "scoring": "f1_macro",
+    "refit": "melhor modelo de cada método reajustado no treino completo",
+    "evaluation": "teste oficial (tfidf_test.npz), uma única vez por método",
+    "seed": 42,
+    "n_jobs": 6,
+    "evaluation_unit": "1 avaliação de modelo = 1 candidato nos 5 folds (5 ajustes)"
+  },
+  "data": {
+    "n_train": 41171,
+    "n_test": 10292,
+    "n_features": 28500,
+    "sample_n": null
+  },
+  "search_space": {
+    "genes": [
+      {
+        "name": "C",
+        "type": "log-float",
+        "low": 0.003,
+        "high": 3.0
+      },
+      {
+        "name": "tol",
+        "type": "log-float",
+        "low": 0.0001,
+        "high": 0.001
+      },
+      {
+        "name": "loss",
+        "type": "choice",
+        "options": [
+          "hinge",
+          "squared_hinge"
+        ]
+      },
+      {
+        "name": "class_weight",
+        "type": "choice",
+        "options": [
+          null,
+          "balanced"
+        ]
+      }
+    ],
+    "grid": {
+      "C": [
+        0.003,
+        0.01,
+        0.03,
+        0.1,
+        0.3,
+        1.0,
+        3.0
+      ],
+      "tol": [
+        0.0001,
+        0.001
+      ],
+      "loss": [
+        "hinge",
+        "squared_hinge"
+      ],
+      "class_weight": [
+        null,
+        "balanced"
+      ]
+    },
+    "grid_size": 56
+  },
+  "methods": {
+    "grid": {
+      "label": "GridSearchCV",
+      "best_params": {
+        "C": 0.1,
+        "class_weight": "balanced",
+        "loss": "squared_hinge",
+        "tol": 0.0001
+      },
+      "cv_f1_macro": {
+        "mean": 0.4809976897020782,
+        "std": 0.0023536394708417127
+      },
+      "test_metrics": {
+        "f1_macro": 0.4760435614350322,
+        "accuracy": 0.48678585308977845,
+        "accuracy_adjacent": 0.8593082005441119,
+        "mae": 0.7039448115040808,
+        "rmse": 1.098660103281165,
+        "auc": 0.8263934783758063,
+        "auc_scores": 0.9067777844390902,
+        "manhattan": 7245.0,
+        "euclidean": 111.45851246091524
+      },
+      "n_model_evaluations": 56,
+      "n_cv_fits": 280,
+      "timing_seconds": {
+        "search": 224.956,
+        "refit": 0.989,
+        "evaluation": 0.022,
+        "total_search_and_refit": 225.945
+      },
+      "search_space": {
+        "grid": {
+          "C": [
+            0.003,
+            0.01,
+            0.03,
+            0.1,
+            0.3,
+            1.0,
+            3.0
+          ],
+          "tol": [
+            0.0001,
+            0.001
+          ],
+          "loss": [
+            "hinge",
+            "squared_hinge"
+          ],
+          "class_weight": [
+            null,
+            "balanced"
+          ]
+        },
+        "grid_size": 56
+      }
+    },
+    "genetic": {
+      "label": "Algoritmo Genético",
+      "best_params": {
+        "C": 0.08255,
+        "tol": 0.000406,
+        "loss": "squared_hinge",
+        "class_weight": null
+      },
+      "cv_f1_macro": {
+        "mean": 0.48144804097751803,
+        "std": 0.0024029896932836027
+      },
+      "test_metrics": {
+        "f1_macro": 0.47913165860114715,
+        "accuracy": 0.49018655266226197,
+        "accuracy_adjacent": 0.8599883404586086,
+        "mae": 0.6997668091721726,
+        "rmse": 1.096136734345163,
+        "auc": 0.8284987940401919,
+        "auc_scores": 0.9068388377279113,
+        "manhattan": 7202.0,
+        "euclidean": 111.20251795710384
+      },
+      "n_model_evaluations": 38,
+      "n_cv_fits": 190,
+      "timing_seconds": {
+        "search": 95.005,
+        "refit": 0.799,
+        "evaluation": 0.021,
+        "total_search_and_refit": 95.803
+      },
+      "ga_config": {
+        "pop_size": 10,
+        "n_generations": 4,
+        "cxpb": 0.7,
+        "mutpb": 0.3,
+        "indpb": 0.4,
+        "sigma": 0.15,
+        "tournsize": 3,
+        "n_elite": 1,
+        "blend_alpha": 0.3
+      },
+      "history": [
+        {
+          "generation": 0,
+          "best_cv_f1_macro": 0.4676909029478665,
+          "mean_cv_f1_macro": 0.4492231403653199,
+          "new_evaluations": 10,
+          "cumulative_evaluations": 10,
+          "elapsed_seconds": 47.198
+        },
+        {
+          "generation": 1,
+          "best_cv_f1_macro": 0.4676909029478665,
+          "mean_cv_f1_macro": 0.45267759743113256,
+          "new_evaluations": 9,
+          "cumulative_evaluations": 19,
+          "elapsed_seconds": 65.689
+        },
+        {
+          "generation": 2,
+          "best_cv_f1_macro": 0.4809179498096121,
+          "mean_cv_f1_macro": 0.45502975118779504,
+          "new_evaluations": 8,
+          "cumulative_evaluations": 27,
+          "elapsed_seconds": 75.976
+        },
+        {
+          "generation": 3,
+          "best_cv_f1_macro": 0.48144804097751803,
+          "mean_cv_f1_macro": 0.4634358508886279,
+          "new_evaluations": 5,
+          "cumulative_evaluations": 32,
+          "elapsed_seconds": 82.27
+        },
+        {
+          "generation": 4,
+          "best_cv_f1_macro": 0.48144804097751803,
+          "mean_cv_f1_macro": 0.4780906983154992,
+          "new_evaluations": 6,
+          "cumulative_evaluations": 38,
+          "elapsed_seconds": 95.005
+        }
+      ],
+      "n_evaluations_without_cache": 50
+    },
+    "random": {
+      "label": "RandomizedSearchCV (mesmo orçamento do AG)",
+      "best_params": {
+        "C": 0.07003759222804867,
+        "class_weight": null,
+        "loss": "squared_hinge",
+        "tol": 0.0001583703155911876
+      },
+      "cv_f1_macro": {
+        "mean": 0.48184730869468206,
+        "std": 0.002557777344414439
+      },
+      "test_metrics": {
+        "f1_macro": 0.48071110026801944,
+        "accuracy": 0.49242129809560825,
+        "accuracy_adjacent": 0.8608628060629615,
+        "mae": 0.6976292265837544,
+        "rmse": 1.0966684524139534,
+        "auc": 0.8293488981454906,
+        "auc_scores": 0.9067163771041356,
+        "manhattan": 7180.0,
+        "euclidean": 111.2564604865713
+      },
+      "n_model_evaluations": 38,
+      "n_cv_fits": 190,
+      "timing_seconds": {
+        "search": 99.242,
+        "refit": 0.81,
+        "evaluation": 0.021,
+        "total_search_and_refit": 100.052
+      },
+      "n_iter": 38
+    }
+  },
+  "reference_task16": {
+    "source": "svm_tfidf.json",
+    "search": "RandomizedSearchCV (n_iter = tamanho do grid: busca exaustiva)",
+    "param_grid": {
+      "C": [
+        0.01,
+        0.03,
+        0.1,
+        0.3,
+        1.0,
+        3.0,
+        10.0
+      ],
+      "penalty": [
+        "l2"
+      ]
+    },
+    "best_params": {
+      "penalty": "l2",
+      "C": 0.1
+    },
+    "n_model_evaluations": 7,
+    "cv_f1_macro": {
+      "mean": 0.4809991157315111,
+      "std": 0.002353493419219388
+    },
+    "test_metrics": {
+      "f1_macro": 0.4760435614350322,
+      "accuracy": 0.48678585308977845,
+      "mae": 0.7039448115040808,
+      "rmse": 1.098660103281165,
+      "auc": 0.8263934783758063,
+      "accuracy_adjacent": 0.8593082005441119
+    },
+    "timing_seconds": {
+      "search_and_refit": 155.579,
+      "evaluation": 0.004
+    },
+    "note": "grid diferente (só C, penalty l2) e ambiente de execução possivelmente diferente; serve de referência, não de comparação de tempo."
+  },
+  "comparison": {
+    "genetic_minus_grid": {
+      "cv_f1_macro": 0.0004503512754398531,
+      "test_f1_macro": 0.003088097166114967,
+      "test_accuracy": 0.003400699572483512,
+      "test_accuracy_adjacent": 0.0006801399144966691,
+      "test_mae": -0.004178002331908237,
+      "test_rmse": -0.002523368936002024,
+      "test_auc": 0.002105315664385543,
+      "test_auc_scores": 6.105328882111127e-05,
+      "test_manhattan": -43.0,
+      "test_euclidean": -0.255994503811408
+    },
+    "evaluation_ratio_genetic_over_grid": 0.6785714285714286,
+    "search_time_ratio_genetic_over_grid": 0.422327032841978,
+    "reading": "AG menos grid. Em f1/accuracy/accuracy_adjacent/auc, valor negativo = AG pior; em mae/rmse/manhattan/euclidean, valor negativo = AG melhor. Razão < 1 = AG mais barato."
+  },
+  "sklearn_version": "1.9.1",
+  "deap_version": "1.4"
+}
