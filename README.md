@@ -596,6 +596,23 @@ python scripts/compare_ga_vs_gridsearch_tfidf.py --n-jobs 6                    #
 
 Opções: `--pop-size`, `--generations`, `--seed`, `--no-random`, `--output-dir`. Os testes ficam em `tests/test_genetic_search.py` (os que usam o AG são pulados se o `deap` não estiver instalado).
 
+## Experimento complementar: encoders de `categoria` no TF-IDF (Issue 41)
+
+Para comparar TF-IDF puro com TF-IDF + OneHotEncoder, OrdinalEncoder e
+TargetEncoder (LinearSVC, CV estratificada de 5 folds e F1 macro), execute:
+
+```bash
+python -m src.models.category_encoders_tfidf
+```
+
+O experimento valida o alinhamento da coluna `categoria` com as matrizes TF-IDF,
+reaplicando o descarte de textos vazios do pré-processamento. O TargetEncoder é
+ajustado dentro de cada fold para evitar data leakage. Resultados em
+`results/metrics/category_encoder_tfidf.csv` e
+`results/metrics/category_encoder_tfidf.json`; discussão em `docs/diferencas.md`,
+seção 10. Este experimento é complementar e não modifica o protocolo principal
+que mantém `categoria` fora de `X`.
+
 ## Métricas de avaliação
 
 O módulo `src/evaluation/metrics.py` reúne as métricas usadas em todos os modelos. Os rótulos são `0..4` (`encode_rating`); o erro em estrelas usa a escala 1 a 5.
@@ -643,6 +660,7 @@ Cobertura por etapa do pipeline:
 | Notebooks do Colab (baseline, XGBoost, Random Forest e Gradient Boosting com TF-IDF) | `test_colab_notebook.py`, `test_colab_validation_notebook.py`, `test_colab_xgboost_notebook.py`, `test_colab_svm_notebook.py`, `test_random_forest_tfidf_colab.py`, `test_gradient_boosting_tfidf_colab.py` |
 | SHAP em modelos de árvore (utilitários e notebook) | `test_shap_utils.py`, `test_shap_tree_tfidf_notebook.py` |
 | Algoritmo Genético (DEAP) vs. GridSearchCV | `test_genetic_search.py` |
+| Encoders de `categoria` com TF-IDF (Issue 41) | `test_category_encoders_tfidf.py` |
 
 Observações:
 
