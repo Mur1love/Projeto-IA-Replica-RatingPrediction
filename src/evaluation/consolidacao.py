@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 # Tabela 3 do artigo, linha XGBoost (média ± desvio entre os 5 folds; 58 features).
 # Fonte: docs/diferencas.md, seções 4.1 e 7.1.
@@ -253,6 +253,19 @@ def salvar_tabela_md(
 # --- figura -----------------------------------------------------------------------
 
 
+def _fonte_titulo(tamanho: int = 26):
+    """DejaVu Sans (via matplotlib, dependência do repo); fallback: fonte padrão."""
+    try:
+        from matplotlib import font_manager
+
+        return ImageFont.truetype(font_manager.findfont("DejaVu Sans"), tamanho)
+    except Exception:  # matplotlib ausente ou fonte não encontrada
+        try:
+            return ImageFont.load_default(size=tamanho)
+        except TypeError:  # Pillow < 10.1: fonte padrão de tamanho fixo
+            return ImageFont.load_default()
+
+
 def figura_matrizes_lado_a_lado(
     paineis: list[Path],
     caminho_saida: str | Path,
@@ -281,7 +294,7 @@ def figura_matrizes_lado_a_lado(
     altura_total = faixa_titulo + linhas * altura + (linhas + 1) * margem
     tela = Image.new("RGB", (largura_total, altura_total), "white")
     if titulo:
-        ImageDraw.Draw(tela).text((margem, margem // 2), titulo, fill="black")
+        ImageDraw.Draw(tela).text((margem, margem // 2), titulo, fill="black", font=_fonte_titulo())
     for i, im in enumerate(imagens):
         linha, col = divmod(i, colunas)
         x = margem + col * (largura_col + margem)

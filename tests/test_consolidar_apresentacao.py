@@ -227,7 +227,9 @@ def _fixture_repo(tmp_path: Path) -> tuple[Path, Path, Path]:
     }
     (metrics / "baseline_logreg.json").write_text(json.dumps(baseline), encoding="utf-8")
     (metrics / "baseline_logreg_acc_adjacent.json").write_text(
-        json.dumps({"metrics": {"accuracy_adjacent": 0.8701}}), encoding="utf-8"
+        json.dumps({"metrics": {"accuracy_adjacent": 0.8699},
+                    "matriz_versionada_png": {"acc_adjacente": 0.8702},
+                    "fit_seconds": 18.8}), encoding="utf-8"
     )
     for nome in ("svm_tfidf", "xgboost_tfidf", "gradient_boosting_tfidf", "random_forest_tfidf"):
         payload = dict(MODELO_PADRONIZADO)
@@ -260,7 +262,7 @@ def test_cli_gera_tabelas_e_figura(tmp_path, caplog):
             "consolidacao_tabela3_xgboost.csv", "consolidacao_tabela3_xgboost.md",
             "consolidacao_tempos_treinamento.csv", "consolidacao_tempos_treinamento.md"} <= nomes
     classificacao = (out / "metrics" / "consolidacao_classificacao_tfidf.md").read_text(encoding="utf-8")
-    assert "0,4898" in classificacao and "0,8701" in classificacao  # LR com Acc±1 da verificação
+    assert "0,4898" in classificacao and "0,8702" in classificacao  # LR: Acc±1 da matriz versionada
     tabela3 = (out / "metrics" / "consolidacao_tabela3_xgboost.md").read_text(encoding="utf-8")
     assert "0,9499 ± 0,0047" in tabela3
     assert (out / "figures" / "confusion_matrices_lado_a_lado.png").exists()

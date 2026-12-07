@@ -43,6 +43,36 @@ RAIZ = Path(__file__).resolve().parents[1]
 TOLERANCIA = 0.003  # desvios observados entre ambientes na mesma configuração: até ~0,0023
 # (seção 2.4 de docs/diferencas.md: a mesma LR variou 0,4898 → 0,4888 entre máquinas)
 
+# Matriz de confusão do JSON versionado da Issue 7, transcrita de
+# results/figures/confusion_matrix_logreg.png (linhas = nota real 1..5,
+# colunas = nota predita 1..5). A soma de cada linha (rótulos do teste) é
+# invariante entre execuções e é validada contra a matriz da reexecução.
+MATRIZ_VERSIONADA_PNG = [
+    [1239, 512, 218, 45, 45],
+    [568, 796, 495, 141, 59],
+    [257, 509, 752, 420, 120],
+    [72, 172, 419, 810, 584],
+    [51, 63, 93, 408, 1444],
+]
+
+
+def validar_transcricao_matriz(
+    transcrita: list[list[int]], matriz_reexecucao: np.ndarray
+) -> None:
+    """Confere que a transcrição da figura versionada é consistente.
+
+    As somas das linhas (avaliações por nota real) são invariantes entre
+    execuções; ``ValueError`` nomeia a linha divergente.
+    """
+    somas_transcritas = [sum(linha) for linha in transcrita]
+    somas_reexecucao = np.asarray(matriz_reexecucao).sum(axis=1).tolist()
+    for i, (transcrita_i, reexecucao_i) in enumerate(zip(somas_transcritas, somas_reexecucao), start=1):
+        if transcrita_i != reexecucao_i:
+            raise ValueError(
+                f"transcrição da matriz versionada inconsistente: soma da linha {i} "
+                f"({transcrita_i}) difere da reexecução ({int(reexecucao_i)})"
+            )
+
 
 def carregar_config_baseline(caminho_json: Path) -> dict:
     """Lê o JSON da Issue 7 e devolve a configuração necessária para o reajuste.
@@ -114,6 +144,8 @@ def main(argv: list[str] | None = None) -> int:
     matriz = confusion_matrix(data.y_test, y_pred, labels=[0, 1, 2, 3, 4])
     indices = np.arange(5)
     adjacente = np.abs(indices[:, None] - indices[None, :]) <= 1  # |nota real − predita| ≤ 1
+    validar_transcricao_matriz(MATRIZ_VERSIONADA_PNG, matriz)
+    matriz_png = np.array(MATRIZ_VERSIONADA_PNG)
     evidencia = {
         "source_json": str(args.baseline_json.relative_to(RAIZ)),
         "seed": config["seed"],
@@ -126,6 +158,11 @@ def main(argv: list[str] | None = None) -> int:
         "metrics": metricas,
         "confusion_matrix": matriz.tolist(),
         "acc_adjacent_from_confusion": float(matriz[adjacente].sum() / matriz.sum()),
+        "matriz_versionada_png": {
+            "fonte": "results/figures/confusion_matrix_logreg.png (Issue 7, transcrita e validada por soma de linhas)",
+            "matriz": MATRIZ_VERSIONADA_PNG,
+            "acc_adjacente": float(matriz_png[adjacente].sum() / matriz_png.sum()),
+        },
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(evidencia, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

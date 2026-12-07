@@ -7,6 +7,7 @@ import pytest
 
 from scripts.verify_baseline_acc_adjacent import (
     carregar_config_baseline,
+    validar_transcricao_matriz,
     verificar_coerencia,
 )
 
@@ -52,3 +53,14 @@ def test_verificar_coerencia_rejeita_desvio_acima_da_tolerancia():
 def test_verificar_coerencia_aponta_a_metrica_em_conflito():
     with pytest.raises(ValueError, match="rmse"):
         verificar_coerencia({"rmse": 1.2}, {"rmse": 1.06}, tolerancia=0.002)
+
+
+def test_validar_transcricao_aceita_somas_de_linha_iguais():
+    reexecucao = [[1200, 500, 200, 50, 50], [570, 800, 490, 140, 59]]  # somas 2000/2059
+    transcrita = [[1239, 512, 218, 45, 45], [568, 796, 495, 141, 59]]  # somas 2059/2059
+    # a linha 1 da reexecução difere de propósito (modelos diferentes): só a soma
+    # por linha (rótulos do teste, invariante) precisa bater
+    with pytest.raises(ValueError, match="soma da linha 1"):
+        validar_transcricao_matriz(transcrita, reexecucao)
+    reexecucao_ok = [[1200, 500, 200, 50, 109], [570, 800, 490, 140, 59]]  # somas 2059/2059
+    validar_transcricao_matriz(transcrita, reexecucao_ok)  # não levanta

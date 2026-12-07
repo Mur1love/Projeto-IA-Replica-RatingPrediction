@@ -90,7 +90,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.acc_json.is_file():
         import json
 
-        acc_lr = json.loads(args.acc_json.read_text(encoding="utf-8"))["metrics"]["accuracy_adjacent"]
+        verificacao = json.loads(args.acc_json.read_text(encoding="utf-8"))
+        # Preferência pelo Acc±1 da matriz versionada da Issue 7 (coerente com as
+        # demais métricas versionadas da LR); a reexecução fica como corroboração.
+        acc_lr = verificacao.get("matriz_versionada_png", {}).get("acc_adjacente") or \
+            verificacao["metrics"]["accuracy_adjacent"]
 
     modelos = []
     for arquivo, rotulo in ROTULOS:
