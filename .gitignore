@@ -135,6 +135,7 @@ results/metrics/*
 !results/figures/confusion_matrix_gradient_boosting_tfidf.png
 !results/metrics/shap_gradient_boosting_tfidf.json
 !results/metrics/shap_random_forest_tfidf.json
+!results/metrics/baseline_logreg_acc_adjacent.json
 
 # Execuções rápidas (--sample-n) nunca são versionadas
 results/sample/
