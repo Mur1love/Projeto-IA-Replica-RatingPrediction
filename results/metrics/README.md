@@ -115,6 +115,22 @@ Leitura das métricas: `auc` é a AUC do artigo (classes 4–5 estrelas positiva
 binárias); `auc_scores` é um diagnóstico a partir das **probabilidades** (`predict_proba`). MAE e RMSE
 estão na escala de 1 a 5 estrelas.
 
+## Consolidação para a apresentação final (Issue 38)
+
+Comando: `python scripts/consolidar_apresentacao.py` (lê os JSON/CSV acima; não treina nada).
+O Acc±1 da Regressão Logística vem de `baseline_logreg_acc_adjacent.json`
+(`python scripts/verify_baseline_acc_adjacent.py` reajusta a LR da Issue 7 com a
+configuração original e valida a transcrição da matriz de confusão versionada).
+
+Artefatos versionados:
+`consolidacao_classificacao_tfidf.{csv,md}` (Acurácia, F1 macro, Acc±1, F1 weighted,
+MAE, RMSE e AUC dos cinco modelos TF-IDF no teste oficial),
+`consolidacao_tabela3_xgboost.{csv,md}` (Tabela 3 do artigo × XGBoost + TF-IDF),
+`consolidacao_tempos_treinamento.{csv,md}` (tempos e ambientes) e
+`../figures/confusion_matrices_lado_a_lado.png` (as cinco matrizes de confusão lado a
+lado). A análise está em [`docs/diferencas.md`](../../docs/diferencas.md), seção 11, e o
+roteiro da apresentação em [`docs/roteiro_apresentacao.md`](../../docs/roteiro_apresentacao.md).
+
 ## Consolidação da RQ1 (estado atual)
 
 Apenas o **SVM** foi executado no protocolo completo do artigo. As demais linhas estão implementadas,

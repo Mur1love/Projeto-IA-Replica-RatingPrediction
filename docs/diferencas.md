@@ -8,7 +8,7 @@ Este documento registra onde a réplica se afasta do artigo *Rating Prediction i
 | --- | --- | --- | --- |
 | Representação do texto | 58 features manuais (POS, sintáticas, léxicas, concretude, estruturais, Twitter/X, miscelânea) | 58 features no protocolo da RQ1; **TF-IDF** (1–2-gramas) + Regressão Logística como baseline e comparação complementar | O artigo cita TF-IDF e Bag of Words apenas como *trabalho futuro* (Seção 5). O TF-IDF é um experimento próprio da réplica, não uma reprodução. |
 | Normalização do texto | Não descreve nenhuma etapa de normalização | `normalize()` aplicada antes do TF-IDF | Avaliada na seção 2; decisão na seção 2.5. Não afeta o protocolo com as 58 features. |
-| Métricas | MAE, RMSE e AUC | Acurácia, F1 macro, MAE e RMSE no baseline TF-IDF; MAE, RMSE, F1 macro, acurácia e AUC no protocolo do artigo | A AUC está implementada no harness do protocolo do artigo, não no baseline LR. |
+| Métricas | MAE, RMSE e AUC | Pipeline TF-IDF padronizado (Tarefa 16): acurácia, F1 macro, F1 weighted, **Acc±1**, MAE, RMSE e AUC; protocolo das 58 features: MAE, RMSE, AUC, F1 macro e acurácia | Métricas de classificação e tolerância ordinal (Issue 33) aplicadas ao pipeline TF-IDF; a AUC do artigo também é registrada nos modelos TF-IDF. Discussão na seção 11.4. |
 | Representação no SVM (RQ1) | 58 features manuais | SVM com as 58 features (seção 3) e, como comparação complementar, SVM sobre TF-IDF | O SVM com as 58 features é a reprodução do artigo; o SVM com TF-IDF é um experimento próprio. |
 | Random Forest (RQ1) | 58 features, 5 folds, `n_iter=300`, `random_state=None` | Modelo e grid implementados; execução versionada é uma amostra de 5.000 linhas com 1 candidato e `random_state=42` | A execução completa do grid de 19.440 combinações **não** foi feita; os números não são comparáveis à Tabela 3. Seção 6. |
 | Gradient Boosting (RQ1) | Grid de 2160 combinações, `n_iter=300` | Mesmo grid e protocolo; nesta etapa só o **modo rápido** foi executado (`--sample-n 2000`, `n_iter=5`) | Execução completa pendente; números não comparáveis. A versão com TF-IDF foi concluída na Issue 21 (seção 5.6). Seções 5.2 e 5.3. |
@@ -17,9 +17,10 @@ Este documento registra onde a réplica se afasta do artigo *Rating Prediction i
 | TF-IDF × 58 features | Não existe no artigo (TF-IDF é trabalho futuro) | Comparação complementar para SVM (completa), RF e GBT (TF-IDF completo nas Issues 20 e 21; 58 features parcial) e XGB (modo rápido) | Experimento próprio; resultados indicativos, sem teste estatístico. Seção 7.3. |
 | IC de 95% | IC calculado com a linha da média incluída (6 valores, 5 g.l.) | IC calculado só entre os 5 folds (5 valores, 4 g.l.) | O IC publicado é cerca de 24% mais estreito. Seção 3.3. |
 | Duplicatas treino/teste | Não discutidas no artigo | 280 combinações (`categoria`, `text`, `rating`) aparecem nos dois splits (351 ocorrências) | Herdado do split oficial; mantido por fidelidade e pode inflar as métricas. Ver `data/README.md` e seção 7.4. |
-| Interpretabilidade (SHAP) | Não consta no protocolo do artigo | SHAP (`TreeExplainer`) sobre o Random Forest e o Gradient Boosting com TF-IDF, em amostra do teste oficial | Extensão da réplica, pedida pela equipe; descreve os modelos, não é causal. Seção 8. |
+| Interpretabilidade (SHAP) | Não consta no protocolo do artigo | SHAP com TF-IDF em amostra estratificada do teste oficial: `TreeExplainer` no Random Forest e no Gradient Boosting (seções 8.1–8.4), `TreeExplainer` no XGBoost e `LinearExplainer` no SVM linear (seção 8.5) | Extensão da réplica, pedida pela equipe; descreve os modelos, não é causal. Seção 8. |
 | Busca de hiperparâmetros | `RandomizedSearchCV` (RMSE), 5 folds | Além do `RandomizedSearchCV`, comparação do **Algoritmo Genético (DEAP)** com o `GridSearchCV` no `LinearSVC` + TF-IDF, nos mesmos folds (F1 macro) | Extensão pedida pelo professor; não altera nenhum resultado das seções anteriores. Seção 9. |
 | Uso da variável `categoria` | Não usa variáveis nominais no modelo | Experimento complementar combinando `categoria` à TF-IDF com OneHot, Ordinal e TargetEncoder (sempre com `LinearSVC`) | Nenhuma configuração supera o TF-IDF puro além do ruído; o protocolo do artigo (`categoria` fora de `X`) se mantém justificado. Seção 10. |
+| Rebalanceamento (SMOTE) | *Undersampling* das classes majoritárias antes de distribuir a base | **SMOTE não aplicado**: o treino já é balanceado (8.234 avaliações nas notas 1, 2 e 5; 8.235 nas notas 3 e 4) e a sintetização de vetores TF-IDF esparsos não representa texto real | Justificativa empírica com evidências da base e dos resultados. Seção 11.5. |
 | Status geral da RQ1 | Cinco modelos completos | Apenas o SVM com 58 features foi executado no protocolo completo do artigo | As demais linhas com 58 features são parciais; a RQ1 da réplica está **incompleta**. RF, XGBoost e GBT foram concluídos só no protocolo TF-IDF, complementar (seções 5.6 e 6.6). Seção 7. |
 
 ## 2. Normalização de texto: com e sem
@@ -305,6 +306,33 @@ python scripts/train_xgboost_tfidf.py                        # comparação com 
 
 Observação: a estimativa de ≈3 h da execução completa vem do ritmo observado nos ~40 min em que ela aqui rodou (≈19% dos ≈1.500 fits totais da busca — 300 candidatos × 5 folds — em 9–10 núcleos), não de 1.500 fits concluídos. Para a execução futura até o fim: as linhas de whitelist do `.gitignore` (acrescentadas neste branch) já permitem versionar `results/metrics/xgboost_*`; o modo rápido grava em `results/sample/`, então o comando completo (sem `--sample-n`) sobrescreve apenas os artefatos válidos de `results/metrics/`.
 
+### 4.6 XGBoost + TF-IDF: execução completa (Issue 34)
+
+`notebooks/xgboost_tfidf_colab.ipynb` (Tarefa 18) executa o **protocolo padronizado da Tarefa 16** sobre o `XGBClassifier` com TF-IDF: 5 folds estratificados no treino (`StratifiedKFold(5, shuffle=True, random_state=42)`, `scoring="f1_macro"`), `RandomizedSearchCV` com 10 candidatos sobre o grid de 648 combinações (`XGB_GRID`: 3 × 3 × 2 × 2 × 2 × 3 × 3, com `reg_alpha`/`reg_lambda` e `tree_method="hist"`), refit no treino completo e avaliação única no teste oficial (41.171 → 10.292; 28.500 colunas). A busca foi concluída localmente (`xgboost_tfidf_cv.json`, via `scripts/train_tfidf_model.py --model xgboost`) e o restante do pipeline (refit, folds, teste, figuras e SHAP) foi gerado por `scripts/generate_xgboost_tfidf_artifacts.py`, equivalente às células 5–6 do notebook.
+
+| Item | Valor |
+| --- | --- |
+| Melhores parâmetros | `n_estimators=300`, `learning_rate=0,2`, `max_depth=10`, `subsample=1,0`, `colsample_bytree=1,0`, `reg_alpha=0`, `reg_lambda=2`, `tree_method="hist"` |
+| F1 macro no CV | 0,4697 ± 0,0040 |
+| Ambiente | local, `n_jobs=2` (CPU), xgboost 3.4.1, seed 42 |
+| Tempo da busca + refit | 17.287 s (≈ 4,8 h); folds + artefatos 4.183 s (≈ 1,2 h) |
+
+Métricas no teste oficial: acurácia 0,4763; F1 macro 0,4703; Acc±1 0,8519; MAE 0,7344; RMSE 1,1447; AUC (predições binárias) 0,8117; AUC por probabilidades 0,9005. Média ± desvio entre os 5 folds: MAE 0,7392 ± 0,0077; RMSE 1,1480 ± 0,0128; AUC 0,8088 ± 0,0037.
+
+**Contra a linha XGBoost da Tabela 3** (MAE 0,9499 ± 0,0047; RMSE 1,3721 ± 0,0055; AUC 0,7390 ± 0,0046): MAE −0,2107, RMSE −0,2241 e AUC +0,0698 (folds da réplica). **Não é reprodução nem superação do artigo**: diferem a representação (TF-IDF contra 58 features), o protocolo (teste oficial único contra a média de 5 folds com o teste dentro da validação cruzada), o critério da busca (F1 macro contra RMSE) e o número de candidatos (10 contra 300). A tabela consolidada para a apresentação está na seção 11.1.
+
+**Contra a Regressão Logística + TF-IDF** (`baseline_logreg.json`): acurácia −0,0135, F1 macro −0,0159, MAE +0,0525 e RMSE +0,0828 — o XGBoost fica **abaixo** do baseline linear, como o GBT e o SVM linear (seções 5.6 e 3.4). O SHAP do modelo está na seção 8.5.
+
+Leitura e limitações:
+
+- A busca levou ≈ 4,8 h com `n_jobs=2` (restrição da máquina responsável); em CPU livre o mesmo protocolo escala melhor, e com GPU o notebook prevê aceleração de 5–10×.
+- 10 candidatos de um grid de 648 (≈ 1,5% do espaço): a busca é indicativa, como no modo rápido da seção 4.4, mas agora com a base completa e o teste intocado.
+- Uma única semente e um único split, sem teste estatístico; duplicatas entre treino e teste (seção 7.4) permanecem.
+
+Artefatos: `results/metrics/xgboost_tfidf.json`, `results/metrics/xgboost_tfidf_folds.csv`, `results/figures/confusion_matrix_xgboost_tfidf.png`, `results/figures/confusion_heatmap_xgboost_tfidf.png`, `results/figures/shap_xgboost_tfidf_*.png` e, sem versionar, `results/models/xgboost_tfidf_best.joblib`.
+
+Como reproduzir: abrir o notebook e executar as células em ordem (Colab ou local); localmente, `python scripts/train_tfidf_model.py --model xgboost` (busca) e `python scripts/generate_xgboost_tfidf_artifacts.py` (restante, ≈ 1 h).
+
 ## 5. Gradient Boosting com as 58 features (RQ1)
 
 O Gradient Boosting (GBT) ficou entre os melhores modelos do artigo, com desempenho estatisticamente próximo do XGBoost (Tabela 3: MAE 0,9612 ± 0,0061; RMSE 1,3727 ± 0,0051; AUC 0,7318 ± 0,0058); por isso a TAREFA 13 o replica com o mesmo harness do SVM, do Random Forest e do XGBoost. Nesta etapa a execução usou o **modo rápido documentado** (seção 5.3), como na seção 4 do XGBoost; a execução completa não foi realizada.
@@ -545,11 +573,11 @@ Referência do artigo (Tabela 3): GBT 0,9612 / 1,3727 / 0,7318; LR 1,0149 / 1,46
 | Random Forest | 58 features | 4.034 → 966 | 1,1087 | 1,5407 | 0,7150 |
 | Random Forest | TF-IDF | 41.171 → 10.292 | 0,8649 | 1,3337 | 0,7789 |
 | XGBoost | 58 features | 1.587 → 413 | 1,0508 | 1,4159 | 0,7518 |
-| XGBoost | TF-IDF | 2.000 → 500 | 0,9420 | 1,3409 | 0,7267 |
+| XGBoost | TF-IDF | 41.171 → 10.292 | 0,7344 | 1,1447 | 0,8117 |
 | Gradient Boosting | 58 features | 1.587 → 413 | 1,0726 | 1,4901 | 0,7422 |
 | Gradient Boosting | TF-IDF | 41.171 → 10.292 | 0,7130 | 1,1098 | 0,8119 |
 
-Os holdouts de RF/XGB/GBT com 58 features são recortes das amostras; LR, SVM, o RF com TF-IDF (Issue 20, seção 6.6) e o GBT com TF-IDF (Issue 21, seção 5.6) usam a base completa. A AUC do baseline LR não foi registrada.
+Os holdouts de RF/XGB/GBT com 58 features são recortes das amostras; LR, SVM, e os TF-IDF do RF (Issue 20, seção 6.6), do XGBoost (Issue 34, seção 4.6) e do GBT (Issue 21, seção 5.6) usam a base completa. A AUC do baseline LR não foi registrada.
 
 ### 7.3 TF-IDF × 58 features
 
@@ -557,7 +585,7 @@ Os holdouts de RF/XGB/GBT com 58 features são recortes das amostras; LR, SVM, o
 | --- | ---: | ---: | ---: | --- |
 | SVM | 1,0476 | 0,6830 | −0,3646 | Completo, mesmo split oficial |
 | Random Forest | 1,1087 | 0,8649 | −0,2438 | TF-IDF completo (Issue 20); 58 features amostral, treinos diferentes |
-| XGBoost | 1,0508 | 0,9420 | −0,1088 | Modo rápido, treinos diferentes |
+| XGBoost | 1,0508 | 0,7344 | −0,3164 | TF-IDF completo (Issue 34); 58 features em modo rápido, treinos muito diferentes |
 | Gradient Boosting | 1,0726 | 0,7130 | −0,3596 | TF-IDF completo (Issue 21); 58 features em modo rápido, treinos diferentes |
 
 Em todas as comparações disponíveis, o TF-IDF teve MAE menor. A diferença é grande no SVM completo e menor nos modos rápidos. Ressalvas: o TF-IDF remove 1 linha vazia por split; o SVM com 58 features usa hiperparâmetros buscados e o com TF-IDF usa parâmetros fixos; os modos rápidos usam amostras e treinos de tamanhos diferentes; não há teste estatístico. A comparação é **indicativa**, não conclusiva, e não mede o efeito das 58 features no protocolo completo dos demais modelos.
@@ -642,6 +670,42 @@ RUN_RF=0 python script_extraido.py  # só o Gradient Boosting
 ```
 
 Variáveis de ambiente: `SMOKE=1` (modelos minúsculos, 50 avaliações, grava em `results/sample/`), `SHAP_N_GB` (padrão 500), `SHAP_N_RF` (padrão 300), `N_JOBS`, `RUN_GB=0` e `RUN_RF=0`. Requer os 5 artefatos de `data/processed/` (`python run_baseline.py` os gera). Na execução de referência, o SHAP do Gradient Boosting levou 5.4 min e o do Random Forest 7.9 min, mais o reajuste do Random Forest. Artefatos: `results/figures/shap_<modelo>_tfidf_global_bar.png` e `shap_<modelo>_tfidf_classe_1.png` a `classe_5.png`, `results/metrics/shap_<modelo>_tfidf.json` e, sem versionar, `results/models/shap_<modelo>_tfidf_values.joblib`.
+
+### 8.5 SHAP no SVM linear e no XGBoost (Tarefas 18 e 19)
+
+Os notebooks da Tarefa 19 (`notebooks/svm_tfidf_colab.ipynb`) e da Tarefa 18 (`notebooks/xgboost_tfidf_colab.ipynb`) também aplicam SHAP, sobre os **melhores modelos já ajustados** de cada execução completa com TF-IDF (seção 3.4 para o `LinearSVC` e seção 4.6 para o XGBoost). A amostra é estratificada pela nota no teste oficial (seed 42) e os termos vêm de `get_feature_names_out()` do vetorizador da Issue 6.
+
+| Item | SVM linear (`LinearExplainer`) | XGBoost (`TreeExplainer`) |
+| --- | --- | --- |
+| Modelo explicado | melhor `LinearSVC` da busca (`C=0,1`, seção 3.4) | melhor `XGBClassifier` da busca (seção 4.6) |
+| Amostra | 1.000 avaliações (200 por nota, estratificadas) do teste oficial | 1.000 avaliações estratificadas do teste oficial |
+| Background | 500 linhas do treino (`SHAP_BACKGROUND_N`) | — (TreeExplainer não usa background) |
+| Espaço dos valores | margem (`decision_function`) | margem do ensemble |
+| Aditividade | conferida no notebook: soma(SHAP) + valor esperado == `decision_function` (atol 1e-3) | — |
+| Saídas | `shap_svm_tfidf_global_bar.png` e `classe_1..5` | `shap_xgboost_tfidf_global_bar.png` e `classe_1..5` |
+
+Termos de maior |SHAP| médio (cinco primeiros de cada barra; os 20 estão nas figuras):
+
+| Nota | SVM linear | XGBoost |
+| --- | --- | --- |
+| Global | `nao`, `mas`, `bom`, `otimo`, `porem` | `nao`, `bom`, `mas`, `otimo`, `veio` |
+| 1 estrela | `bom`, `nao`, `mas`, `otimo`, `bem` | `bom`, `nao`, `otimo`, `bem`, `mas` |
+| 2 estrelas | `nao`, `otimo`, `muito bom`, `gostei`, `excelente` | `nao`, `otimo`, `bom`, `excelente`, `muito bom` |
+| 3 estrelas | `mas`, `porem`, `muito bom`, `produto`, `recomendo` | `mas`, `porem`, `otimo`, `recomendo`, `muito bom` |
+| 4 estrelas | `nao`, `mas`, `bom`, `muito`, `gostei` | `nao`, `bom`, `mas`, `um pouco`, `gostei` |
+| 5 estrelas | `nao`, `mas`, `otimo`, `porem`, `muito bom` | `nao`, `mas`, `veio`, `porem`, `otimo` |
+
+Leitura e limitações:
+
+- **Os quatro modelos explicados (SVM, XGBoost, RF e GBT) contam a mesma história.** `nao` é o termo de maior |SHAP| médio no global dos quatro; `mas` e `porem` lideram a nota 3 nos quatro; as notas extremas têm vocabulário próprio (`otimo`, `excelente`, `muito bom`, `perfeito` na nota 5; `pessimo`, `pessima`, `ruim` na nota 1). É a leitura de §8.3, agora corroborada em dois modelos a mais.
+- **`bom` é o termo de maior peso na nota 1 do SVM e do XGBoost** (0,063 e 0,29), como no Gradient Boosting (§8.3). A explicação plausível continua sendo a negação (`nao e bom`) e o contraste (`bom, mas...`), mas **não foi verificada** com valores com sinal ou nos exemplos.
+- **`veio` aparece no top 5 global do XGBoost** (e é o 3º na nota 5), repetindo o padrão do RF e do GBT; o contexto em que ocorre não foi investigado.
+- **O |SHAP| médio mede quanto o termo pesa, não o sentido**; e as escalas não são comparáveis entre modelos (margem do `LinearSVC`, margem do ensemble, log-odds do GBT, probabilidade do RF). Compare apenas rankings, e só dentro do mesmo modelo.
+- Os acentos faltam (`nao`, `otimo`) porque o TF-IDF remove acentos (`strip_accents="unicode"`); não é defeito do SHAP.
+- **Uma única amostra (seed 42) e nenhum teste de estabilidade**; termos de peso baixo no fim do top 20 podem mudar com outra amostra. Os valores SHAP não são versionados (ficam em `results/models/shap_*_values.joblib`); a evidência versionada são as figuras.
+- SHAP explica o que **o modelo** usa, não a causa da nota — e os modelos explicados não são o melhor classificador do projeto (a LR, que não recebeu SHAP, fica à frente em todas as métricas de classificação).
+
+Como reproduzir: células 6 dos dois notebooks (no Colab ou local). Para o XGBoost localmente, `python scripts/generate_xgboost_tfidf_artifacts.py` refaz o SHAP junto do restante (≈ 1 h); para o SVM, `src/evaluation/shap_linear.py` expõe `linear_shap_values` e `save_shap_bars`.
 
 ## 9. Algoritmo Genético vs. GridSearchCV com TF-IDF
 
@@ -735,3 +799,111 @@ Leitura dos resultados:
 - A coluna `categoria` continua excluída dos experimentos principais e do protocolo fiel ao artigo; este experimento apenas mostra que incorporá-la não muda a conclusão.
 
 Arquivos gerados: `results/metrics/category_encoder_tfidf.csv` e `category_encoder_tfidf.json`. Testes: `python -m pytest tests/test_category_encoders_tfidf.py`.
+
+## 11. Consolidação para a apresentação final (Issue 38)
+
+Esta seção reúne, em formato de slide, os números dos modelos treinados com TF-IDF e dos experimentos adicionais. As tabelas e a figura são geradas por `scripts/consolidar_apresentacao.py` a partir dos artefatos versionados (nenhum número é digitado à mão): `results/metrics/consolidacao_classificacao_tfidf.{csv,md}`, `consolidacao_tabela3_xgboost.{csv,md}`, `consolidacao_tempos_treinamento.{csv,md}` e `results/figures/confusion_matrices_lado_a_lado.png`. O roteiro slide a slide está em [`docs/roteiro_apresentacao.md`](roteiro_apresentacao.md).
+
+### 11.1 Tabela 3 do artigo × XGBoost + TF-IDF (MAE, RMSE, AUC)
+
+| Métrica | Artigo (Tabela 3, 58 features) | XGBoost + TF-IDF (5 folds) | XGBoost + TF-IDF (teste oficial) | Δ (folds − artigo) |
+| --- | ---: | ---: | ---: | ---: |
+| MAE (estrelas) | 0,9499 ± 0,0047 | 0,7392 ± 0,0077 | 0,7344 | −0,2107 |
+| RMSE (estrelas) | 1,3721 ± 0,0055 | 1,1480 ± 0,0128 | 1,1447 | −0,2241 |
+| AUC | 0,7390 ± 0,0046 | 0,8088 ± 0,0037 | 0,8117 | +0,0698 |
+
+O TF-IDF fica ~0,21–0,22 estrela à frente no erro e +0,07 na AUC. **Não é reprodução nem superação do artigo**: diferem a representação (TF-IDF contra 58 features), o protocolo (teste oficial único contra a média de 5 folds com o teste dentro da validação cruzada), o critério da busca (F1 macro contra RMSE) e o número de candidatos (10 contra 300). Detalhes da execução na seção 4.6; a mesma direção aparece nos demais modelos (seção 7.3).
+
+### 11.2 Classificação: todos os modelos TF-IDF no teste oficial (10.292 avaliações)
+
+| Modelo | Acurácia | F1 macro | Acc±1 | F1 weighted | MAE (estrelas) | RMSE (estrelas) | AUC (4–5 estrelas) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Regressão Logística + TF-IDF (baseline) | 0,4898 | 0,4862 | 0,8702 | n/d | 0,6819 | 1,0619 | n/d |
+| SVM linear (LinearSVC) + TF-IDF | 0,4868 | 0,4760 | 0,8593 | 0,4761 | 0,7039 | 1,0987 | 0,8264 |
+| Gradient Boosting + TF-IDF | 0,4845 | 0,4816 | 0,8536 | 0,4816 | 0,7130 | 1,1098 | 0,8119 |
+| XGBoost + TF-IDF | 0,4763 | 0,4703 | 0,8519 | 0,4704 | 0,7344 | 1,1447 | 0,8117 |
+| Random Forest + TF-IDF | 0,4489 | 0,4268 | 0,7978 | 0,4268 | 0,8649 | 1,3337 | 0,7789 |
+
+Fontes: `baseline_logreg.json`, `svm_tfidf.json` (LinearSVC, Tarefa 19), `gradient_boosting_tfidf.json` (Issue 21), `xgboost_tfidf.json` (Issue 34), `random_forest_tfidf.json` (Issue 20). O Acc±1 da LR é o da matriz de confusão versionada da Issue 7 (8.956/10.292 = 0,8702; a reexecução de verificação, com a mesma configuração, deu 0,8699 — `baseline_logreg_acc_adjacent.json`). A LR não registra AUC nem F1 weighted (JSON da Issue 7).
+
+Leitura:
+
+- **A ordinação é estável nas quatro métricas principais** (acurácia, Acc±1, MAE e RMSE: LR > SVM > GBT > XGBoost > RF). Só o F1 macro inverte o par SVM × GBT (+0,0056 para o GBT) e a AUC coloca o SVM à frente — reordenações de pares vizinhos, por margens pequenas.
+- **O baseline linear segue sendo o melhor modelo do projeto em todas as métricas de classificação e de erro** — nenhum modelo de árvore superou a LR sobre o mesmo TF-IDF.
+- **O Acc±1 (0,80–0,87 contra acurácias de 0,45–0,49) mostra que o erro típico é de uma estrela**, e a matriz de confusão (11.3) mostra onde ele se concentra.
+- **O Random Forest superprevê 5 estrelas**: 3.332 avaliações preditas contra 2.059 reais (matriz versionada); a LR prevê 2.252 e o GBT 2.231. É o mesmo modelo que tem a pior F1 da nota 2 (0,317), concentrando os erros nas notas intermediárias.
+
+### 11.3 Matrizes de confusão lado a lado (slide)
+
+`results/figures/confusion_matrices_lado_a_lado.png` monta as cinco matrizes do teste oficial (mesmas células dos JSON versionados — a diagonal de cada uma reproduz a acurácia da seção 11.2). Leitura para o slide: a massa dos erros fica nas células vizinhas da diagonal (Acc±1 0,80–0,87); as notas extremas são as mais fáceis (F1 de 0,56–0,67) e as intermediárias as mais difíceis (F1 de 0,32–0,42), coerente com o SHAP da seção 8.5 (`mas`/`porem` lideram a nota 3).
+
+### 11.4 Métricas de classificação vs. regressão e tempo de treinamento
+
+**Métricas.** O artigo resume o desempenho em MAE e RMSE (erro em estrelas, tratando a nota como quantidade) e AUC binária (4–5 estrelas positivas, a partir de predições). A réplica soma (Issue 33) as métricas de classificação — acurácia, F1 macro, F1 weighted — e a **tolerância ordinal Acc±1**, além das distâncias L1/L2 e do heatmap 5×5. Os números desta seção mostram que os dois grupos contam a mesma história, com interpretações diferentes:
+
+| Referência (azar) | Valor esperado | Modelos da réplica |
+| --- | ---: | ---: |
+| Acurácia: acerto exato entre 5 classes balanceadas | 0,2000 | 0,4489–0,4898 |
+| Acc±1: janela de ±1 estrela (3 das 5 classes) | 0,6000 | 0,7978–0,8702 |
+| MAE: |Δ| média entre notas aleatórias uniformes | 1,6000 | 0,6819–0,8649 |
+
+- **Cada métrica responde a uma pergunta.** Acurácia: "acerta a nota exata?" (difícil, azar 0,2). Acc±1: "errou por quanto?" — a medida com leitura operacional direta para recomendação (errou uma estrela). MAE/RMSE: "qual o erro médio em estrelas?" — o resumo do artigo, mantido para comparabilidade. F1 macro: "o desempenho é uniforme entre classes?" — aqui quase igual à acurácia (ex.: SVM 0,4760 contra 0,4868) porque as classes são balanceadas (11.5); com desequilíbrio as duas se separariam.
+- **A AUC do artigo é a mais "estreita" das métricas**: olha só o extremo positivo (P(4)+P(5) binarizado), um único ponto operacional. Por isso reordena pares vizinhos (SVM à frente do GBT) e convive com valores por scores contínuos bem maiores (ex.: XGBoost 0,9005 por probabilidades contra 0,8117 binária).
+- **Para o slide: apresentar acurácia + Acc±1 + MAE juntos e a matriz de confusão ao lado** — acerto exato, erro tolerável e erro médio, com a distribuição real dos erros.
+
+**Tempos de treinamento** (`consolidacao_tempos_treinamento.{csv,md}`; busca = `RandomizedSearchCV` + refit no treino completo, folds = reajuste do melhor modelo por fold):
+
+| Modelo | Ambiente | Busca + refit | Folds + artefatos | Observação |
+| --- | --- | ---: | ---: | --- |
+| Regressão Logística (baseline) | local (verificação da Tarefa 24) | 20,9 s | n/d | treino único, sem busca |
+| SVM linear (LinearSVC) | Colab | 155,6 s | n/d | busca exaustiva (7 candidatos) |
+| Gradient Boosting | local (16 threads, `n_jobs=8`) | 2.407,8 s (≈ 40 min) | 314,3 s | 100 candidatos |
+| XGBoost | local (`n_jobs=2`) | 17.287 s (≈ 4,8 h) | 4.183 s (≈ 1,2 h) | 10 candidatos |
+| Random Forest | Colab (2 vCPU) | 2.631,1 s (≈ 44 min) | 181,1 s | 27 candidatos |
+
+- **Os tempos NÃO são comparáveis entre linhas** (Colab de 2 vCPU, local com 8–16 threads, XGBoost com `n_jobs=2` por restrição de hardware). A única comparação de tempo controlada do projeto está na seção 9: AG (95 s) contra GridSearchCV (225 s) contra busca aleatória (99 s), com o mesmo `--n-jobs 6` e o mesmo protocolo.
+- **A representação também é uma decisão de custo.** O SVM com as 58 features levou ≈ 7,6 h de busca no protocolo do artigo (seção 3.5); o SVM linear sobre TF-IDF, com busca exaustiva, levou 155,6 s — três ordens de magnitude — e ficou melhor em todas as métricas (seção 3.5).
+- **O modelo mais barato é o melhor do projeto**: a LR (20,9 s, treino único) encabeça a seção 11.2. Para este problema (28.500 colunas esparsas, ~41 mil documentos), representação linear + modelo linear é o melhor custo-benefício; os ensembles de árvores pagam o preço da dimensionalidade sem ganho de métrica.
+
+### 11.5 Justificativa empírica da não aplicação de SMOTE
+
+**O problema que o SMOTE resolve não existe nesta base.** SMOTE ("Synthetic Minority Over-sampling Technique") gera exemplos sintéticos das classes minoritárias por interpolação entre vizinhos. No `train.csv`, as classes já vêm balanceadas — o artigo aplica o *undersampling* antes de distribuir a base (seção 2.6) — e a distribuição é praticamente uniforme:
+
+| Nota (treino, `train.csv`) | 1 estrela | 2 estrelas | 3 estrelas | 4 estrelas | 5 estrelas |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Avaliações | 8.234 | 8.234 | 8.235 | 8.235 | 8.234 |
+
+(41.172 linhas no CSV; o pipeline TF-IDF remove 1 texto vazio → 41.171. No teste: 2.059/2.059/2.058/2.058/2.059.) A razão entre a classe maior e a menor é 8.235/8.234 ≈ 1,0001 — não há minoria a sintetizar.
+
+Evidências nos resultados versionados:
+
+- **O classificador "majoritária" acerta 0,19996** (≈ 1/5; MAE 1,2002 — `baseline_logreg.json`): nenhum ganho vindo de uma classe dominante, que é o sintoma que o SMOTE combate.
+- **F1 macro ≈ F1 weighted nos modelos que registram as duas métricas** (diferença ≤ 0,0001: SVM 0,4760/0,4761; GBT 0,4816/0,4816; XGBoost 0,4703/0,4704; RF 0,4268/0,4268; na LR, o JSON da Issue 7 não registra F1 weighted — a reexecução de verificação dá 0,4850/0,4850, em `baseline_logreg_acc_adjacent.json`). Com desequilíbrio real, a média por classe e a média por exemplo divergem; aqui não divergem.
+- **Todas as notas são aprendidas** (F1 por classe do SVM: 0,588/0,366/0,348/0,408/0,670). A dificuldade está nas notas intermediárias, cujo vocabulário se sobrepõe — elogios e ressalvas na mesma avaliação (`mas`/`porem` lideram a nota 3 no SHAP, seção 8.5) —, que é uma dificuldade **semântica**, não de escassez de exemplos. Reamostrar as notas 2–4 não criaria informação que separe essas avaliações.
+
+**Por que SMOTE seria inadequado aqui mesmo se houvesse desequilíbrio.** A matriz TF-IDF tem norma L2 = 1 por documento e esparsidade de 99,91% (≈ 25 termos não nulos por documento; `data/processed/tfidf_stats.json`). Interpolar linearmente dois desses vetores produz um vetor denso-cheio de termos misturados que não corresponde a nenhuma avaliação real — sintetiza coocorrências artificiais, degrada a esparsidade (e o custo) e pode poluir o vocabulário efetivo. Para desequilíbrio em texto esparso, as alternativas idiomáticas são pesos de classe (`class_weight="balanced"`, já avaliado na busca da seção 9.2 sem efeito mensurável — o melhor candidato do grid o usa e empatou com a configuração sem ele) ou o próprio *undersampling* do artigo, desnecessário porque a base já vem balanceada.
+
+**Decisão: não aplicar SMOTE**, com esta justificativa registrada no roteiro da apresentação. A limitação real da base (duplicatas treino/teste, seção 7.4) é outro problema e continua registrada.
+
+### 11.6 Resumo dos comparativos para a apresentação
+
+| Experimento | Comparação | Resultado-chave | Conclusão | Seção |
+| --- | --- | --- | --- | --- |
+| Tabela 3 × TF-IDF | XGBoost 58 features × XGBoost + TF-IDF | MAE 0,9499 → 0,7392; RMSE 1,3721 → 1,1480; AUC 0,7390 → 0,8088 | TF-IDF à frente com folga, com ressalvas de protocolo | 11.1 |
+| Classificação | 5 modelos TF-IDF no teste oficial | LR 0,4898/0,8702 (acc/Acc±1) lidera; RF 0,4489/0,7978 em último | Linear + TF-IDF é o melhor custo-benefício | 11.2 |
+| Matrizes de confusão | 5 modelos, lado a lado | Erros concentram-se em ±1 estrela; RF superprevê 5★ (3.332/2.059) | Notas intermediárias são a dificuldade real | 11.3 |
+| Métricas | Classificação × regressão + tempos | Acurácia/Acc±1/MAE contam a mesma história; LR é o modelo mais barato e o melhor | Métrica não muda o ranking; muda a leitura | 11.4 |
+| SMOTE | Aplicar ou não | Classes já balanceadas (8.234/8.235); F1 macro ≈ weighted | Não aplicar; justificativa empírica registrada | 11.5 |
+| AG × GridSearchCV | LinearSVC + TF-IDF, mesmos folds | CV 0,4814 × 0,4810; busca 95 s × 225 s | Qualidade equivalente com 58% menos tempo; não supera busca aleatória | 9 |
+| Encoders de `categoria` | OneHot, Ordinal, Target × TF-IDF puro | Melhor Δ F1 macro +0,0017 (OneHot), abaixo do ruído | Equivalente; `categoria` segue fora de `X` | 10 |
+| SHAP (4 modelos) | SVM linear, XGBoost, RF, GBT | `nao`/`mas`/`bom`/`otimo` dominam; nota 3 = `mas`/`porem` | Negação e contraste pesam tanto quanto os adjetivos | 8, 8.5 |
+
+### 11.7 Como reproduzir
+
+```bash
+python scripts/verify_baseline_acc_adjacent.py   # Acc±1 da LR + validação da matriz versionada (~1 min)
+python scripts/consolidar_apresentacao.py        # tabelas + figura lado a lado (lê results/; não treina)
+python -m pytest tests/test_consolidar_apresentacao.py tests/test_verify_baseline_acc_adjacent.py
+```
+
+A figura das matrizes exige os cinco PNGs em `results/figures/` (todos versionados). Os números citados nesta seção vêm dos JSON/CSV versionados em `results/metrics/`; nenhum treino foi executado para esta consolidação, exceto a reexecução de verificação da LR.

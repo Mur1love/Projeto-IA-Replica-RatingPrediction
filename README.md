@@ -613,6 +613,23 @@ ajustado dentro de cada fold para evitar data leakage. Resultados em
 seção 10. Este experimento é complementar e não modifica o protocolo principal
 que mantém `categoria` fora de `X`.
 
+## Consolidação para a apresentação final (Issue 38, Tarefa 24)
+
+Para gerar as tabelas comparativas e a figura das matrizes de confusão lado a lado
+(tudo a partir dos artefatos versionados, sem treinar modelos), execute:
+
+```bash
+python scripts/verify_baseline_acc_adjacent.py   # Acc±1 da LR do baseline (uma vez)
+python scripts/consolidar_apresentacao.py        # tabelas .csv/.md + figura lado a lado
+```
+
+Saídas em `results/metrics/consolidacao_classificacao_tfidf.{csv,md}`,
+`consolidacao_tabela3_xgboost.{csv,md}`, `consolidacao_tempos_treinamento.{csv,md}` e
+`results/figures/confusion_matrices_lado_a_lado.png`. A análise (classificação ×
+regressão, tempos, justificativa de não aplicar SMOTE e resumo dos comparativos) está
+em `docs/diferencas.md`, seção 11, e o roteiro da apresentação em
+`docs/roteiro_apresentacao.md`.
+
 ## Métricas de avaliação
 
 O módulo `src/evaluation/metrics.py` reúne as métricas usadas em todos os modelos. Os rótulos são `0..4` (`encode_rating`); o erro em estrelas usa a escala 1 a 5.
