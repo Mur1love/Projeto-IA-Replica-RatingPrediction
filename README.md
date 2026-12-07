@@ -7,7 +7,7 @@ Projeto da disciplina de Inteligência Artificial dedicado à réplica do artigo
 | Integrante | Conta no GitHub | Responsabilidade inicial |
 | --- | --- | --- |
 | Murilo | [`@Mur1love`](https://github.com/Mur1love) | Liderança e organização do projeto |
-| David Carvalho | [`@DaviidCarvallho`](https://github.com/DaviidCarvallho) | Treinamento dos modelos, revisão de PRs e organição do projeto |
+| David Carvalho | [`@DaviidCarvallho`](https://github.com/DaviidCarvallho) | Treinamento dos modelos, revisão de PRs e organização do projeto |
 | Eduardo Araujo | [`@Duuduaraujo`](https://github.com/Duuduaraujo) | A definir |
 | Enriko Martins | [`@EnrikoMartins`](https://github.com/EnrikoMartins) | A definir |
 | João Pazzin | [`@joaoppazzin1`](https://github.com/joaoppazzin1) | A definir |
