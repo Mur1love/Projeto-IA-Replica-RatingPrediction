@@ -9,7 +9,7 @@
   "n_train": 41171,
   "n_test": 10292,
   "sklearn_version": "1.9.1",
-  "fit_seconds": 18.841,
+  "fit_seconds": 20.861,
   "accuracy_versionada": 0.4897979012825496,
   "metrics": {
     "accuracy": 0.48872910998834046,
@@ -95,5 +95,46 @@
       1443
     ]
   ],
-  "acc_adjacent_from_confusion": 0.8698989506412748
+  "acc_adjacent_from_confusion": 0.8698989506412748,
+  "matriz_versionada_png": {
+    "fonte": "results/figures/confusion_matrix_logreg.png (Issue 7, transcrita e validada por soma de linhas)",
+    "matriz": [
+      [
+        1239,
+        512,
+        218,
+        45,
+        45
+      ],
+      [
+        568,
+        796,
+        495,
+        141,
+        59
+      ],
+      [
+        257,
+        509,
+        752,
+        420,
+        120
+      ],
+      [
+        72,
+        172,
+        419,
+        810,
+        584
+      ],
+      [
+        51,
+        63,
+        93,
+        408,
+        1444
+      ]
+    ],
+    "acc_adjacente": 0.8701904391760591
+  }
 }

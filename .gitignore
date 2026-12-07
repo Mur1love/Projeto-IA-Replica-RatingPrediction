@@ -136,6 +136,13 @@ results/metrics/*
 !results/metrics/shap_gradient_boosting_tfidf.json
 !results/metrics/shap_random_forest_tfidf.json
 !results/metrics/baseline_logreg_acc_adjacent.json
+!results/metrics/consolidacao_classificacao_tfidf.csv
+!results/metrics/consolidacao_classificacao_tfidf.md
+!results/metrics/consolidacao_tabela3_xgboost.csv
+!results/metrics/consolidacao_tabela3_xgboost.md
+!results/metrics/consolidacao_tempos_treinamento.csv
+!results/metrics/consolidacao_tempos_treinamento.md
+!results/figures/confusion_matrices_lado_a_lado.png
 
 # Execuções rápidas (--sample-n) nunca são versionadas
 results/sample/
