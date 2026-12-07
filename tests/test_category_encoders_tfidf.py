@@ -66,11 +66,25 @@ def test_target_encoder_produz_matriz_esparsa_sem_vazar_validacao():
     assert ztr.shape[0] == len(y) and zva.shape[0] == 2
 
 
+def test_target_encoder_e_deterministico_com_a_semente():
+    cats = np.array(["a", "b", "c"] * 30)
+    y = np.tile(np.arange(5), 18)
+    z1, _ = _fit_encode("target", cats, y, seed=42)
+    z2, _ = _fit_encode("target", cats, y, seed=42)
+    np.testing.assert_array_equal(z1.toarray(), z2.toarray())
+
+
 def test_ordinal_encoder_padroniza_apenas_com_dados_de_treino():
     ztr, zva = _fit_encode("ordinal", np.array(["a", "b", "c", "a"]),
                            np.array([0, 1, 2, 0]), np.array(["c", "nova"]))
     assert sp.issparse(ztr) and sp.issparse(zva)
     assert np.isfinite(ztr.data).all() and np.isfinite(zva.data).all()
+    # OrdinalEncoder ordena alfabeticamente (a=0, b=1, c=2) e "nova" vira -1.
+    # O esperado usa mean/std APENAS dos códigos de treino (StandardScaler, ddof=0);
+    # um scaler ajustado também com a validação mudaria esses valores.
+    codigos_treino = np.array([0.0, 1.0, 2.0, 0.0])
+    esperado = (np.array([2.0, -1.0]) - codigos_treino.mean()) / codigos_treino.std(ddof=0)
+    np.testing.assert_allclose(zva.data, esperado)
 
 
 def test_avaliacao_encoder_com_dados_sinteticos():

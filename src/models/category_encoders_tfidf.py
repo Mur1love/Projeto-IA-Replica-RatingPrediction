@@ -48,7 +48,7 @@ CATEGORY_COL = "categoria"
 ENCODERS = ("tfidf", "onehot", "ordinal", "target")
 
 
-def _encoder(name: str):
+def _encoder(name: str, seed: int = 42):
     """Cria o encoder pelo nome; desconhecidos são rejeitados cedo."""
     if name == "onehot":
         # handle_unknown="ignore": categorias inéditas no teste viram vetor nulo.
@@ -59,16 +59,18 @@ def _encoder(name: str):
         # Categorias inéditas viram -1; a padronização vem depois, no `_fit_encode`.
         return OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1)
     if name == "target":
-        return TargetEncoder()
+        # Cross-fitting interno semeado: sem isso o fit_transform embaralha os
+        # folds com random_state=None e o resultado não é reprodutível.
+        return TargetEncoder(cv=StratifiedKFold(n_splits=5, shuffle=True, random_state=seed))
     raise ValueError(f"encoder desconhecido: {name!r}; esperado um de {ENCODERS[1:]}")
 
 
 def _fit_encode(name: str, cat_train: np.ndarray, y_train: np.ndarray,
-                cat_valid: np.ndarray | None = None):
+                cat_valid: np.ndarray | None = None, *, seed: int = 42):
     """Retorna matriz treino (cross-fit para TargetEncoder) e validação/teste."""
     if name == "tfidf":
         return None, None
-    enc = _encoder(name)
+    enc = _encoder(name, seed=seed)
     train_2d = cat_train.reshape(-1, 1)
     if name == "target":
         # fit_transform realiza cross-fitting dentro do fold; evita memorizar
@@ -76,15 +78,13 @@ def _fit_encode(name: str, cat_train: np.ndarray, y_train: np.ndarray,
         z_train = enc.fit_transform(train_2d, y_train)
     else:
         z_train = enc.fit_transform(train_2d)  # y é ignorado por onehot/ordinal
+    z_valid = enc.transform(cat_valid.reshape(-1, 1)) if cat_valid is not None else None
     if name == "ordinal":
         # Codifica primeiro (incluindo categorias inéditas como -1) e só então
         # padroniza com estatísticas do treino do fold.
-        z_valid = enc.transform(cat_valid.reshape(-1, 1)) if cat_valid is not None else None
         scaler = StandardScaler()
         z_train = scaler.fit_transform(z_train)
         z_valid = scaler.transform(z_valid) if z_valid is not None else None
-    else:
-        z_valid = enc.transform(cat_valid.reshape(-1, 1)) if cat_valid is not None else None
     return sp.csr_matrix(z_train), (sp.csr_matrix(z_valid) if z_valid is not None else None)
 
 
@@ -127,6 +127,15 @@ def evaluate_encoder(name: str, x_train: sp.csr_matrix, y_train: np.ndarray,
     best.fit(xtr, y_train)  # refit em todo o treino; TargetEncoder cross-fit no treino
     pred = best.predict(xte)
     elapsed = time.perf_counter() - start
+    protocol = {"cv": f"StratifiedKFold(n_splits=5, shuffle=True, random_state={seed})",
+                "scoring": "f1_macro", "refit": "LinearSVC reajustado no treino completo",
+                "test": "holdout oficial; uma única avaliação"}
+    if name == "target":
+        protocol["target_encoder"] = ("fit_transform apenas no treino de cada fold "
+                                      "(cross-fitting interno semeado com a mesma seed); "
+                                      "transform na validação/teste")
+    if name == "ordinal":
+        protocol["ordinal_scaling"] = "StandardScaler ajustado apenas no treino de cada fold"
     return {
         "encoder": name,
         "model": "LinearSVC",
@@ -139,11 +148,7 @@ def evaluate_encoder(name: str, x_train: sp.csr_matrix, y_train: np.ndarray,
         "data": {"n_train": int(len(y_train)), "n_test": int(len(y_test)),
                  "tfidf_features": int(x_train.shape[1]),
                  "total_features": int(xtr.shape[1])},
-        "protocol": {"cv": f"StratifiedKFold(n_splits=5, shuffle=True, random_state={seed})",
-                     "scoring": "f1_macro", "refit": "LinearSVC reajustado no treino completo",
-                     "test": "holdout oficial; uma única avaliação",
-                     "target_encoder": "fit_transform apenas no treino de cada fold; transform na validação/teste",
-                     "ordinal_scaling": "StandardScaler ajustado apenas no treino de cada fold"},
+        "protocol": protocol,
         "elapsed_seconds": round(elapsed, 3), "sklearn_version": sklearn.__version__,
     }
 

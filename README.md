@@ -660,6 +660,7 @@ Cobertura por etapa do pipeline:
 | Notebooks do Colab (baseline, XGBoost, Random Forest e Gradient Boosting com TF-IDF) | `test_colab_notebook.py`, `test_colab_validation_notebook.py`, `test_colab_xgboost_notebook.py`, `test_colab_svm_notebook.py`, `test_random_forest_tfidf_colab.py`, `test_gradient_boosting_tfidf_colab.py` |
 | SHAP em modelos de árvore (utilitários e notebook) | `test_shap_utils.py`, `test_shap_tree_tfidf_notebook.py` |
 | Algoritmo Genético (DEAP) vs. GridSearchCV | `test_genetic_search.py` |
+| Encoders de `categoria` com TF-IDF (Issue 41) | `test_category_encoders_tfidf.py` |
 
 Observações:
 

@@ -19,6 +19,7 @@ Este documento registra onde a réplica se afasta do artigo *Rating Prediction i
 | Duplicatas treino/teste | Não discutidas no artigo | 280 combinações (`categoria`, `text`, `rating`) aparecem nos dois splits (351 ocorrências) | Herdado do split oficial; mantido por fidelidade e pode inflar as métricas. Ver `data/README.md` e seção 7.4. |
 | Interpretabilidade (SHAP) | Não consta no protocolo do artigo | SHAP (`TreeExplainer`) sobre o Random Forest e o Gradient Boosting com TF-IDF, em amostra do teste oficial | Extensão da réplica, pedida pela equipe; descreve os modelos, não é causal. Seção 8. |
 | Busca de hiperparâmetros | `RandomizedSearchCV` (RMSE), 5 folds | Além do `RandomizedSearchCV`, comparação do **Algoritmo Genético (DEAP)** com o `GridSearchCV` no `LinearSVC` + TF-IDF, nos mesmos folds (F1 macro) | Extensão pedida pelo professor; não altera nenhum resultado das seções anteriores. Seção 9. |
+| Uso da variável `categoria` | Não usa variáveis nominais no modelo | Experimento complementar combinando `categoria` à TF-IDF com OneHot, Ordinal e TargetEncoder (sempre com `LinearSVC`) | Nenhuma configuração supera o TF-IDF puro além do ruído; o protocolo do artigo (`categoria` fora de `X`) se mantém justificado. Seção 10. |
 | Status geral da RQ1 | Cinco modelos completos | Apenas o SVM com 58 features foi executado no protocolo completo do artigo | As demais linhas com 58 features são parciais; a RQ1 da réplica está **incompleta**. RF, XGBoost e GBT foram concluídos só no protocolo TF-IDF, complementar (seções 5.6 e 6.6). Seção 7. |
 
 ## 2. Normalização de texto: com e sem
@@ -698,7 +699,7 @@ Experimento complementar (não altera o protocolo fiel ao artigo). No protocolo 
 
 - A coluna `categoria` é lida separadamente de `train.csv` e `test.csv`. Para reproduzir o alinhamento dos artefatos TF-IDF, aplica-se a mesma chamada `normalize_dataframe(..., text_col="text", empty="drop")` usada em `src/preprocessing/embedding.py`, com os kwargs registrados em `data/processed/tfidf_stats.json` (nesta execução, os padrões). O programa interrompe a execução se a quantidade de categorias não coincidir com as linhas de `tfidf_train.npz` ou `tfidf_test.npz`.
 - O classificador é `LinearSVC`, igual em todas as configurações. A busca compara os valores de `C` definidos em `LINEAR_SVC_GRID` (7 candidatos), usando `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` e `scoring="f1_macro"`. O melhor `C` é escolhido pela média dos cinco folds (empate é resolvido pelo menor `C`).
-- Em cada fold, os encoders são ajustados somente com as categorias do conjunto de treino daquele fold. O `TargetEncoder` usa `fit_transform` no treino do fold (com cross-fitting interno) e `transform` na validação. Após selecionar `C`, o modelo é reajustado no treino completo e avaliado **uma única vez** no teste oficial.
+- Em cada fold, os encoders são ajustados somente com as categorias do conjunto de treino daquele fold. O `TargetEncoder` usa `fit_transform` no treino do fold (com cross-fitting interno semeado — `StratifiedKFold(5, shuffle=True, random_state=42)`, a mesma semente do protocolo, pois sem isso o resultado não seria reprodutível) e `transform` na validação. Após selecionar `C`, o modelo é reajustado no treino completo e avaliado **uma única vez** no teste oficial.
 - São exportadas `accuracy`, `f1_macro`, `f1_weighted` e `Acc±1`, além do F1 macro médio/desvio da validação cruzada e do melhor `C`.
 
 ### 10.2 Escala e interpretação dos encoders
@@ -720,7 +721,7 @@ python -m src.models.category_encoders_tfidf
 | TF-IDF puro (baseline) | 0 | 140,4 s | 0,4810 ± 0,0026 | 0,4760 | 0,4868 | 0,4761 | 0,8593 | 0,1 |
 | TF-IDF + OneHotEncoder | +10 | 305,6 s | 0,4819 ± 0,0033 | 0,4777 | 0,4882 | 0,4778 | 0,8591 | 0,1 |
 | TF-IDF + OrdinalEncoder | +1 | 129,0 s | 0,4809 ± 0,0031 | 0,4757 | 0,4864 | 0,4757 | 0,8586 | 0,1 |
-| TF-IDF + TargetEncoder | +5 | 137,5 s | 0,4812 ± 0,0028 | 0,4759 | 0,4867 | 0,4760 | 0,8594 | 0,1 |
+| TF-IDF + TargetEncoder | +5 | 171,0 s | 0,4809 ± 0,0026 | 0,4761 | 0,4868 | 0,4761 | 0,8594 | 0,1 |
 
 A linha "TF-IDF puro" reproduz a referência da TAREFA 16 (seção 9.2, última linha: CV 0,4810 ± 0,0024; teste F1 macro 0,4760, acurácia 0,4868, Acc±1 0,8593 — lá com scikit-learn 1.6.1 no Colab, aqui 1.9.1 local), o que valida o alinhamento das amostras e o protocolo do experimento.
 
@@ -730,7 +731,7 @@ Leitura dos resultados:
 - **Todas as entradas escolheram `C=0,1`**, o mesmo valor da TAREFA 16.
 - **O OneHot é cerca de 2 vezes mais lento** na busca (305,6 s contra 140,4 s) — custo que não se traduz em ganho de métrica.
 - **O Ordinal ficou ligeiramente abaixo do baseline** (−0,0004 de F1 macro), coerente com a ressalva de escala da seção 10.2: mesmo padronizada, a codificação ordinal é artificial para uma variável nominal.
-- **O TargetEncoder fica no empate técnico** com o baseline (−0,0001 de F1 macro; +0,0001 de Acc±1). Com 10 categorias e ~41 mil exemplos, o TF-IDF já captura o vocabulário característico de cada categoria, o que explica o pouco ganho adicional da informação nominal.
+- **O TargetEncoder fica no empate técnico** com o baseline (+0,0001 de F1 macro; +0,0001 de Acc±1). Com 10 categorias e ~41 mil exemplos, o TF-IDF já captura o vocabulário característico de cada categoria, o que explica o pouco ganho adicional da informação nominal.
 - A coluna `categoria` continua excluída dos experimentos principais e do protocolo fiel ao artigo; este experimento apenas mostra que incorporá-la não muda a conclusão.
 
 Arquivos gerados: `results/metrics/category_encoder_tfidf.csv` e `category_encoder_tfidf.json`. Testes: `python -m pytest tests/test_category_encoders_tfidf.py`.
