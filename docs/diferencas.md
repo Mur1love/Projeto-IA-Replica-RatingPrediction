@@ -830,12 +830,12 @@ Leitura:
 
 - **A ordinação é estável nas quatro métricas principais** (acurácia, Acc±1, MAE e RMSE: LR > SVM > GBT > XGBoost > RF). Só o F1 macro inverte o par SVM × GBT (+0,0056 para o GBT) e a AUC coloca o SVM à frente — reordenações de pares vizinhos, por margens pequenas.
 - **O baseline linear segue sendo o melhor modelo do projeto em todas as métricas de classificação e de erro** — nenhum modelo de árvore superou a LR sobre o mesmo TF-IDF.
-- **O Acc±1 (≈ 0,85–0,87 contra acurácias de 0,45–0,49) mostra que o erro típico é de uma estrela**, e a matriz de confusão (11.3) mostra onde ele se concentra.
+- **O Acc±1 (0,80–0,87 contra acurácias de 0,45–0,49) mostra que o erro típico é de uma estrela**, e a matriz de confusão (11.3) mostra onde ele se concentra.
 - **O Random Forest superprevê 5 estrelas**: 3.332 avaliações preditas contra 2.059 reais (matriz versionada); a LR prevê 2.252 e o GBT 2.231. É o mesmo modelo que tem a pior F1 da nota 2 (0,317), concentrando os erros nas notas intermediárias.
 
 ### 11.3 Matrizes de confusão lado a lado (slide)
 
-`results/figures/confusion_matrices_lado_a_lado.png` monta as cinco matrizes do teste oficial (mesmas células dos JSON versionados — a diagonal de cada uma reproduz a acurácia da seção 11.2). Leitura para o slide: a massa dos erros fica nas células vizinhas da diagonal (Acc±1 ≈ 0,85–0,87); as notas extremas são as mais fáceis (F1 de 0,56–0,67) e as intermediárias as mais difíceis (F1 de 0,32–0,42), coerente com o SHAP da seção 8.5 (`mas`/`porem` lideram a nota 3).
+`results/figures/confusion_matrices_lado_a_lado.png` monta as cinco matrizes do teste oficial (mesmas células dos JSON versionados — a diagonal de cada uma reproduz a acurácia da seção 11.2). Leitura para o slide: a massa dos erros fica nas células vizinhas da diagonal (Acc±1 0,80–0,87); as notas extremas são as mais fáceis (F1 de 0,56–0,67) e as intermediárias as mais difíceis (F1 de 0,32–0,42), coerente com o SHAP da seção 8.5 (`mas`/`porem` lideram a nota 3).
 
 ### 11.4 Métricas de classificação vs. regressão e tempo de treinamento
 
@@ -855,7 +855,7 @@ Leitura:
 
 | Modelo | Ambiente | Busca + refit | Folds + artefatos | Observação |
 | --- | --- | ---: | ---: | --- |
-| Regressão Logística (baseline) | local (verificação da Tarefa 24) | 18,8 s | n/d | treino único, sem busca |
+| Regressão Logística (baseline) | local (verificação da Tarefa 24) | 20,9 s | n/d | treino único, sem busca |
 | SVM linear (LinearSVC) | Colab | 155,6 s | n/d | busca exaustiva (7 candidatos) |
 | Gradient Boosting | local (16 threads, `n_jobs=8`) | 2.407,8 s (≈ 40 min) | 314,3 s | 100 candidatos |
 | XGBoost | local (`n_jobs=2`) | 17.287 s (≈ 4,8 h) | 4.183 s (≈ 1,2 h) | 10 candidatos |
@@ -863,7 +863,7 @@ Leitura:
 
 - **Os tempos NÃO são comparáveis entre linhas** (Colab de 2 vCPU, local com 8–16 threads, XGBoost com `n_jobs=2` por restrição de hardware). A única comparação de tempo controlada do projeto está na seção 9: AG (95 s) contra GridSearchCV (225 s) contra busca aleatória (99 s), com o mesmo `--n-jobs 6` e o mesmo protocolo.
 - **A representação também é uma decisão de custo.** O SVM com as 58 features levou ≈ 7,6 h de busca no protocolo do artigo (seção 3.5); o SVM linear sobre TF-IDF, com busca exaustiva, levou 155,6 s — três ordens de magnitude — e ficou melhor em todas as métricas (seção 3.5).
-- **O modelo mais barato é o melhor do projeto**: a LR (18,8 s, treino único) encabeça a seção 11.2. Para este problema (28.500 colunas esparsas, ~41 mil documentos), representação linear + modelo linear é o melhor custo-benefício; os ensembles de árvores pagam o preço da dimensionalidade sem ganho de métrica.
+- **O modelo mais barato é o melhor do projeto**: a LR (20,9 s, treino único) encabeça a seção 11.2. Para este problema (28.500 colunas esparsas, ~41 mil documentos), representação linear + modelo linear é o melhor custo-benefício; os ensembles de árvores pagam o preço da dimensionalidade sem ganho de métrica.
 
 ### 11.5 Justificativa empírica da não aplicação de SMOTE
 
@@ -878,7 +878,7 @@ Leitura:
 Evidências nos resultados versionados:
 
 - **O classificador "majoritária" acerta 0,19996** (≈ 1/5; MAE 1,2002 — `baseline_logreg.json`): nenhum ganho vindo de uma classe dominante, que é o sintoma que o SMOTE combate.
-- **F1 macro ≈ F1 weighted nos cinco modelos** (diferença ≤ 0,0001: SVM 0,4760/0,4761; GBT 0,4816/0,4816; XGBoost 0,4703/0,4704; RF 0,4268/0,4268). Com desequilíbrio real, a média por classe e a média por exemplo divergem; aqui não divergem.
+- **F1 macro ≈ F1 weighted nos modelos que registram as duas métricas** (diferença ≤ 0,0001: SVM 0,4760/0,4761; GBT 0,4816/0,4816; XGBoost 0,4703/0,4704; RF 0,4268/0,4268; na LR, o JSON da Issue 7 não registra F1 weighted — a reexecução de verificação dá 0,4850/0,4850, em `baseline_logreg_acc_adjacent.json`). Com desequilíbrio real, a média por classe e a média por exemplo divergem; aqui não divergem.
 - **Todas as notas são aprendidas** (F1 por classe do SVM: 0,588/0,366/0,348/0,408/0,670). A dificuldade está nas notas intermediárias, cujo vocabulário se sobrepõe — elogios e ressalvas na mesma avaliação (`mas`/`porem` lideram a nota 3 no SHAP, seção 8.5) —, que é uma dificuldade **semântica**, não de escassez de exemplos. Reamostrar as notas 2–4 não criaria informação que separe essas avaliações.
 
 **Por que SMOTE seria inadequado aqui mesmo se houvesse desequilíbrio.** A matriz TF-IDF tem norma L2 = 1 por documento e esparsidade de 99,91% (≈ 25 termos não nulos por documento; `data/processed/tfidf_stats.json`). Interpolar linearmente dois desses vetores produz um vetor denso-cheio de termos misturados que não corresponde a nenhuma avaliação real — sintetiza coocorrências artificiais, degrada a esparsidade (e o custo) e pode poluir o vocabulário efetivo. Para desequilíbrio em texto esparso, as alternativas idiomáticas são pesos de classe (`class_weight="balanced"`, já avaliado na busca da seção 9.2 sem efeito mensurável — o melhor candidato do grid o usa e empatou com a configuração sem ele) ou o próprio *undersampling* do artigo, desnecessário porque a base já vem balanceada.

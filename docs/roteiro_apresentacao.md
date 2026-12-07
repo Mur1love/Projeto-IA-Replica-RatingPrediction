@@ -17,7 +17,7 @@ de consolidação (`results/metrics/consolidacao_*.md`); a análise completa est
 
 - **Mensagem:** o SVM com as 58 features **reproduz o artigo** (Tabela 3); TF-IDF, métricas de classificação, SHAP, AG e encoders são **extensões** justificadas nos documentos.
 - **O que mostrar:** tabela "Diferenças em relação ao artigo" resumida (`docs/diferencas.md`, seção 1).
-- **Números:** SVM 58 features: MAE 1,0430 ± 0,0062 vs. artigo 1,0431 ± 0,0070 (RMSE e AUC idênticos até a 4ª casa).
+- **Números:** SVM 58 features: MAE 1,0430 ± 0,0062 vs. artigo 1,0431 ± 0,0070 (RMSE idêntico; AUC difere só na 4ª casa: 0,7303 vs. 0,7304).
 
 ## Slide 3 — Protocolo padronizado (Tarefa 16) e métricas (Issue 33)
 
@@ -53,13 +53,13 @@ de consolidação (`results/metrics/consolidacao_*.md`); a análise completa est
 
 - **Mensagem:** **os tempos entre linhas não são comparáveis** (Colab 2 vCPU × local × `n_jobs` diferentes); a comparação controlada é a do AG (mesmo `--n-jobs`). E a representação muda o custo por ordens de magnitude.
 - **O que mostrar:** `results/metrics/consolidacao_tempos_treinamento.md` (seção 11.4).
-- **Números:** SVM 58 features: ≈ 7,6 h de busca × SVM linear TF-IDF: 155,6 s (busca exaustiva) — e o TF-IDF é melhor nas métricas; LR: 18,8 s (treino único) e é o melhor modelo; XGBoost TF-IDF: ≈ 4,8 h de busca (`n_jobs=2`); GBT ≈ 40 min; RF ≈ 44 min (Colab).
+- **Números:** SVM 58 features: ≈ 7,6 h de busca × SVM linear TF-IDF: 155,6 s (busca exaustiva) — e o TF-IDF é melhor nas métricas; LR: 20,9 s (treino único) e é o melhor modelo; XGBoost TF-IDF: ≈ 4,8 h de busca (`n_jobs=2`); GBT ≈ 40 min; RF ≈ 44 min (Colab).
 
 ## Slide 9 — Por que NÃO aplicamos SMOTE
 
 - **Mensagem:** o problema que o SMOTE resolve **não existe**: a base já vem balanceada (o artigo aplicou *undersampling* antes de distribuir os CSVs); e sintetizar vetores TF-IDF não representa texto real.
 - **O que mostrar:** contagens do treino + as três evidências (seção 11.5).
-- **Números (treino):** 1★ 8.234, 2★ 8.234, 3★ 8.235, 4★ 8.235, 5★ 8.234 → razão maior/menor ≈ 1,0001. Evidências: (1) dummy majoritária acerta 0,19996 ≈ 1/5; (2) F1 macro ≈ F1 weighted em todos os modelos (≤ 0,0001 de diferença); (3) todas as notas são aprendidas (F1 0,35–0,67) — a dificuldade das notas 2–4 é **semântica** (elogios e ressalvas na mesma avaliação), não de escassez. SMOTE interpolaría vetores de norma L2=1 com 99,91% de zeros e criaria "documentos" densos irreais; a alternativa idiomática (`class_weight="balanced"`) já foi testada no AG e empatou.
+- **Números (treino):** 1★ 8.234, 2★ 8.234, 3★ 8.235, 4★ 8.235, 5★ 8.234 → razão maior/menor ≈ 1,0001. Evidências: (1) dummy majoritária acerta 0,19996 ≈ 1/5; (2) F1 macro ≈ F1 weighted em todos os modelos que registram as duas (≤ 0,0001 de diferença; LR confirmada pela reexecução de verificação: 0,4850/0,4850); (3) todas as notas são aprendidas (F1 0,35–0,67) — a dificuldade das notas 2–4 é **semântica** (elogios e ressalvas na mesma avaliação), não de escassez. SMOTE interpolaría vetores de norma L2=1 com 99,91% de zeros e criaria "documentos" densos irreais; a alternativa idiomática (`class_weight="balanced"`) já foi testada no AG e empatou.
 
 ## Slide 10 — Algoritmo Genético vs. GridSearchCV (Tarefa 22)
 
@@ -87,7 +87,7 @@ de consolidação (`results/metrics/consolidacao_*.md`); a análise completa est
 
 ## Slide 14 — Conclusões
 
-- **Mensagem:** (1) a réplica **reproduz o SVM do artigo** na Tabela 3; (2) **TF-IDF vence as 58 features** com folga (XGB: MAE −0,21) — a extensão "trabalho futuro" do artigo é a decisão certa; (3) **modelo linear simples é o melhor custo-benefício** (LR: 18,8 s e melhor acurácia); (4) o erro típico é **±1 estrela** e está nas notas intermediárias; (5) **SMOTE não se aplica** — classes já balanceadas e dificuldade semântica; (6) **AG = grid em qualidade, mais barato**, sem superar busca aleatória; (7) SHAP mostra **negação e contraste** como sinais centrais.
+- **Mensagem:** (1) a réplica **reproduz o SVM do artigo** na Tabela 3; (2) **TF-IDF vence as 58 features** com folga (XGB: MAE −0,21) — a extensão "trabalho futuro" do artigo é a decisão certa; (3) **modelo linear simples é o melhor custo-benefício** (LR: 20,9 s e melhor acurácia); (4) o erro típico é **±1 estrela** e está nas notas intermediárias; (5) **SMOTE não se aplica** — classes já balanceadas e dificuldade semântica; (6) **AG = grid em qualidade, mais barato**, sem superar busca aleatória; (7) SHAP mostra **negação e contraste** como sinais centrais.
 - **O que mostrar:** tabela-resumo `docs/diferencas.md`, seção 11.6.
 - **Próximos passos:** completar a RQ1 (58 features nos demais modelos), Friedman/Nemenyi (PP1) e os per-por-categoria (PP2–PP4).
 
